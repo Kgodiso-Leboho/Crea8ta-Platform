@@ -529,7 +529,7 @@ export const mockDiscoverCreators = [
     platforms: ["instagram", "tiktok", "youtube"],
     match: 98,
     location: "Johannesburg",
-    avatar: "https://randomuser.me/api/portraits/men/32.jpg"
+    avatar: "tshepisoImg"
   },
   {
     id: "creator_lesley",
@@ -541,7 +541,7 @@ export const mockDiscoverCreators = [
     platforms: ["instagram", "tiktok", "youtube"],
     match: 94,
     location: "Pretoria",
-    avatar: "https://randomuser.me/api/portraits/women/44.jpg"
+    avatar: "lesleyImg"
   },
   {
     id: "creator_linda",

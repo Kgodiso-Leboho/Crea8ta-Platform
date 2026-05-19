@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "./styles/global.css";
 import "./styles/animations.css";
 
@@ -10,11 +10,19 @@ import { BrandDashboard } from "./pages/BrandDashboard";
 import { MarketplacePage } from "./pages/MarketplacePage";
 import { AIToolsPage } from "./pages/AIToolsPage";
 import { CreatorProfilePage } from "./pages/CreatorProfilePage";
+import { VerifyEmail } from "./pages/VerifyEmail"; // 1. Import the new page
 
 export default function App() {
   const [page, setPage] = useState("landing");
   const [creatorSection, setCreatorSection] = useState("overview");
   const [brandSection, setBrandSection] = useState("brand-overview");
+
+  // 2. Add listener for the email verification URL
+  useEffect(() => {
+    if (window.location.pathname === "/verify-email") {
+      setPage("verify-email");
+    }
+  }, []);
 
   const navigate = (p) => {
     setPage(p);
@@ -24,13 +32,11 @@ export default function App() {
   };
 
   const handleCreatorSection = (s) => {
-    
     setCreatorSection(s);
     setPage("creator-dashboard");
   };
 
   const handleBrandSection = (s) => {
-    // BRAND navigation - FIXED
     if (s === "marketplace") { 
       setPage("marketplace"); 
       return; 
@@ -49,6 +55,11 @@ export default function App() {
       {page === "login" && <AuthPage mode="login" onNavigate={navigate} />}
       {page === "register" && <AuthPage mode="register" onNavigate={navigate} />}
 
+      {/* 3. Render the VerifyEmail page */}
+      {page === "verify-email" && (
+        <VerifyEmail onNavigate={navigate} />
+      )}
+
       {page === "creator-dashboard" && (
         <CreatorDashboard section={creatorSection} onSection={handleCreatorSection} onNavigate={navigate} />
       )}
@@ -66,7 +77,6 @@ export default function App() {
         <BrandDashboard section={brandSection} onSection={handleBrandSection} onNavigate={navigate} />
       )}
 
-      {/* Add marketplace and ai-tools pages */}
       {page === "marketplace" && (
         <div style={{ paddingTop: 80, padding: "80px 24px 60px", maxWidth: 1200, margin: "0 auto" }}>
           <MarketplacePage onNavigate={navigate} />

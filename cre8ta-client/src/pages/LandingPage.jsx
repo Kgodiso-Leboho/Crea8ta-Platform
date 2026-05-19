@@ -44,7 +44,7 @@ export const LandingPage = ({ onNavigate }) => {
       name: "Tshepiso Malema",
       handle: "@tshepiso_malema",
       content: "Went from 12K → 185K followers in 90 days. Posted every single day on Cre8ta and collaborated with top SA brands.",
-      image: "https://randomuser.me/api/portraits/men/32.jpg",
+      image: 'Cre8ta/creators/tshepiso.jpg',
       metric: "+1400%",
       metricLabel: "Follower Growth"
     },
@@ -52,7 +52,7 @@ export const LandingPage = ({ onNavigate }) => {
       name: "Lesley Zibu",
       handle: "@lesley_zibu",
       content: "Cre8ta helped me land 5 brand deals in my first month. The AI tools save me hours of work every week.",
-      image: "https://randomuser.me/api/portraits/women/44.jpg",
+      image: 'Cre8ta/creators/lesley.jpg',
       metric: "5 Deals",
       metricLabel: "In 30 Days"
     },
@@ -60,7 +60,7 @@ export const LandingPage = ({ onNavigate }) => {
       name: "Theo Baloyi",
       handle: "@bathu_sa",
       content: "We've found our best creators through Cre8ta. The match rate is unmatched in the SA market.",
-      image: "https://randomuser.me/api/portraits/men/91.jpg",
+      image: 'Cre8ta/cre8ta-client/public/brands/bathu.jpg',
       metric: "R450K+",
       metricLabel: "Campaign Spend"
     }
@@ -290,85 +290,26 @@ export const LandingPage = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* CTA Section with Parallax Effect */}
-      <section style={{ 
-        background: "linear-gradient(135deg, #FF6B35 0%, #E85D04 100%)", 
-        padding: "100px 24px", 
-        textAlign: "center", 
-        position: "relative", 
-        overflow: "hidden",
-        transform: scrolled ? "scale(1.02)" : "scale(1)",
-        transition: "transform 0.5s ease"
-      }}>
-        <div style={{ 
-          position: "absolute", 
-          inset: 0, 
-          backgroundImage: "radial-gradient(circle at 30% 50%, rgba(255,255,255,0.25) 0%, transparent 60%)",
-          pointerEvents: "none" 
-        }} />
-        <div style={{ position: "relative", zIndex: 1 }}>
-          <h2 style={{ 
-            fontFamily: "var(--font-display)", 
-            fontSize: "clamp(36px,5vw,56px)", 
-            fontWeight: 800, 
-            letterSpacing: "-1.5px", 
-            color: "var(--ink)", 
-            marginBottom: 20,
-            animation: "slideUp 0.6s ease"
-          }}>
-            Ready to Cre8te?
+     {/* CTA Section */}
+      <section style={{ padding: "80px 32px", background: "var(--ink)", textAlign: "center" }}>
+        <div style={{ maxWidth: 700, margin: "0 auto" }}>
+          <h2 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(32px, 6vw, 44px)", fontWeight: 700, marginBottom: 16, color: "var(--white)" }}>
+            Ready to grow your audience?
           </h2>
-          <p style={{ 
-            fontSize: 18, 
-            color: "rgba(13,13,13,.8)", 
-            marginBottom: 40, 
-            maxWidth: 500, 
-            margin: "0 auto 40px",
-            animation: "slideUp 0.6s ease 0.1s both"
-          }}>
-            Join thousands of creators and brands already building together.
+          <p style={{ fontSize: 16, color: "rgba(255,255,255,0.7)", marginBottom: 32 }}>
+            Join thousands of creators already using Cre8ta to build their brand
           </p>
-          <div style={{ 
-            display: "flex", 
-            gap: 16, 
-            justifyContent: "center", 
-            flexWrap: "wrap",
-            animation: "slideUp 0.6s ease 0.2s both"
-          }}>
-            <Button 
-              variant="primary" 
-              size="lg" 
-              onClick={() => onNavigate("register")}
-              style={{
-                transform: "scale(1)",
-                transition: "transform 0.3s ease"
-              }}
-              onMouseEnter={e => e.currentTarget.style.transform = "scale(1.05)"}
-              onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}
-            >
-              Start for Free <Icon name="arrow" size={18} />
-            </Button>
-            <Button 
-              variant="ghost" 
-              size="lg" 
-              onClick={() => onNavigate("marketplace")} 
-              style={{ 
-                background: "rgba(255,255,255,0.95)", 
-                borderColor: "rgba(13,13,13,0.2)",
-                transform: "scale(1)",
-                transition: "transform 0.3s ease"
-              }}
-              onMouseEnter={e => e.currentTarget.style.transform = "scale(1.05)"}
-              onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}
-            >
-              Browse Campaigns
-            </Button>
-          </div>
+          <Button variant="gold" size="lg" onClick={() => onNavigate("register")}>
+            Start Your Free Trial <Icon name="arrow" size={16} />
+          </Button>
+          <p style={{ fontSize: 12, color: "rgba(255,255,255,0.5)", marginTop: 24 }}>
+            No credit card required · Cancel anytime
+          </p>
         </div>
       </section>
 
       {/* Footer */}
-      <footer style={{ background: "var(--ink)", padding: "60px 24px 40px" }}>
+      <footer style={{ background: "var(--white)", padding: "60px 24px 40px" }}>
         <div style={{ maxWidth: 1200, margin: "0 auto" }}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 40, marginBottom: 48 }}>
             <div>
@@ -376,9 +317,9 @@ export const LandingPage = ({ onNavigate }) => {
                 <div className="gold-gradient" style={{ width: 36, height: 36, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", animation: "pulse 2s ease-in-out infinite" }}>
                   <Icon name="sparkle" size={16} color="#0D0D0D" />
                 </div>
-                <span style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 20, color: "white" }}>Cre8ta</span>
+                <span style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 20, color: "var(--ink)" }}>Cre8ta</span>
               </div>
-              <p style={{ color: "rgba(255,255,255,.45)", fontSize: 14, lineHeight: 1.7, maxWidth: 250 }}>
+              <p style={{ color: "var(--ink)", fontSize: 14, lineHeight: 1.7, maxWidth: 250 }}>
                 The creator economy platform built for South Africa's next generation.
               </p>
             </div>
@@ -388,12 +329,12 @@ export const LandingPage = ({ onNavigate }) => {
               ["Company", ["About", "Careers", "Press", "Contact"]]
             ].map(([title, links]) => (
               <div key={title}>
-                <div style={{ color: "white", fontWeight: 700, fontSize: 14, marginBottom: 20, letterSpacing: "0.05em" }}>{title}</div>
+                <div style={{ color: "var(--ink)", fontWeight: 700, fontSize: 14, marginBottom: 20, letterSpacing: "0.05em" }}>{title}</div>
                 {links.map(l => (
                   <div 
                     key={l} 
                     style={{ 
-                      color: "rgba(255,255,255,.45)", 
+                      color: "var(--ink)", 
                       fontSize: 14, 
                       marginBottom: 12, 
                       cursor: "pointer", 
@@ -404,7 +345,7 @@ export const LandingPage = ({ onNavigate }) => {
                       e.target.style.transform = "translateX(4px)";
                     }}
                     onMouseLeave={e => {
-                      e.target.style.color = "rgba(255,255,255,.45)";
+                      e.target.style.color = "var(--ink)";
                       e.target.style.transform = "translateX(0)";
                     }}
                   >
@@ -424,13 +365,13 @@ export const LandingPage = ({ onNavigate }) => {
             flexWrap: "wrap", 
             gap: 16 
           }}>
-            <span style={{ color: "rgba(255,255,255,.35)", fontSize: 13 }}>© 2025 Cre8ta. All rights reserved.</span>
+            <span style={{ color: "var(--ink)", fontSize: 13 }}>© 2026 Cre8ta. All rights reserved. Made in South Africa 🇿🇦</span>
             <div style={{ display: "flex", gap: 20 }}>
               {["twitter", "instagram", "youtube", "github"].map(s => (
                 <div 
                   key={s} 
                   style={{ 
-                    color: "rgba(255,255,255,.45)", 
+                    color: "var(--ink)", 
                     cursor: "pointer", 
                     transition: "all 0.2s ease",
                     padding: 8,
@@ -441,7 +382,7 @@ export const LandingPage = ({ onNavigate }) => {
                     e.currentTarget.style.transform = "translateY(-3px)";
                   }}
                   onMouseLeave={e => {
-                    e.currentTarget.style.color = "rgba(255,255,255,.45)";
+                    e.currentTarget.style.color = "var(--ink)";
                     e.currentTarget.style.transform = "translateY(0)";
                   }}
                 >

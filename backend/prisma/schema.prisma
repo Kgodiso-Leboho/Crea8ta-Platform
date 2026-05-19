@@ -1,0 +1,282 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum Role {
+  creator
+  brand
+}
+
+enum CampaignStatus {
+  draft
+  active
+  paused
+  completed
+  cancelled
+}
+
+enum ApplicationStatus {
+  pending
+  accepted
+  rejected
+  withdrawn
+}
+
+enum PaymentStatus {
+  pending
+  processing
+  completed
+  failed
+  refunded
+}
+
+enum MessageStatus {
+  sent
+  delivered
+  read
+}
+
+// Models
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String
+  role          Role
+  name          String
+  avatarUrl     String?
+  bio           String?
+  location      String?
+  verified      Boolean   @default(false)
+  emailVerified DateTime?
+  verificationToken String?
+  resetToken    String?
+  resetTokenExpires DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  creatorProfile    CreatorProfile?
+  brandProfile      BrandProfile?
+  sentMessages      Message[] @relation("SentMessages")
+  receivedMessages  Message[] @relation("ReceivedMessages")
+  campaigns         Campaign[]
+  applications      Application[]
+  portfolio         PortfolioItem[]
+  earnings          Earning[]
+}
+
+model CreatorProfile {
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  followers         Int       @default(0)
+  engagementRate    Float     @default(0)
+  niches            String[]  @default([])
+  
+  // Social links stored as JSON
+  socialLinks       Json?     // { "tiktok": "handle", "instagram": "handle", ... }
+  
+  // Portfolio items stored as JSON
+  portfolioItems    Json      @default("[]")
+  
+  monthlyViews      Int       @default(0)
+  avgRate           Float     @default(0)
+  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model BrandProfile {
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  companyName       String
+  website           String?
+  industry          String?
+  foundedYear       Int?
+  totalSpent        Float     @default(0)
+  activeCampaigns   Int       @default(0)
+  verified          Boolean   @default(false)
+  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Campaign {
+  id                String    @id @default(cuid())
+  brandId           String
+  brand             User      @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  
+  title             String
+  description       String?
+  budget            Float
+  category          String
+  platform          String    // "tiktok", "instagram", "youtube", etc
+  niche             String?
+  deliverables      Int
+  requirements      Json?     // Array of requirements
+  
+  deadline          DateTime
+  startDate         DateTime?
+  endDate           DateTime?
+  
+  status            CampaignStatus @default(draft)
+  
+  // Additional fields
+  maxCreators       Int?      // Maximum creators to hire
+  targetFollowers   Json?     // { "min": 10000, "max": 1000000 }
+  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  
+  // Relations
+  applications      Application[]
+
+  @@index([brandId])
+  @@index([status])
+  @@index([category])
+}
+
+model Application {
+  id                String    @id @default(cuid())
+  campaignId        String
+  campaign          Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  
+  creatorId         String
+  creator           User      @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  
+  proposal          String?
+  proposedRate      Float
+  status            ApplicationStatus @default(pending)
+  
+  submittedAt       DateTime  @default(now())
+  reviewedAt        DateTime?
+  feedback          String?
+  
+  // Relations
+  payment           Payment?
+  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([campaignId, creatorId])
+  @@index([campaignId])
+  @@index([creatorId])
+  @@index([status])
+}
+
+model Payment {
+  id                String    @id @default(cuid())
+  applicationId     String    @unique
+  application       Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  
+  amount            Float
+  currency          String    @default("ZAR")
+  status            PaymentStatus @default(pending)
+  paymentMethod     String    // "payfast", "yoco", "bank_transfer"
+  
+  transactionId     String?   @unique
+  reference         String?
+  
+  releaseDate       DateTime?
+  releasedAt        DateTime?
+  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([applicationId])
+  @@index([status])
+  @@index([transactionId])
+}
+
+model PortfolioItem {
+  id                String    @id @default(cuid())
+  creatorId         String
+  creator           User      @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  
+  title             String
+  description       String?
+  imageUrl          String?
+  videoUrl          String?
+  link              String?
+  
+  platform          String    // "tiktok", "instagram", "youtube", etc
+  engagement        Float?    // Engagement rate or count
+  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([creatorId])
+}
+
+model Message {
+  id                String    @id @default(cuid())
+  senderId          String
+  sender            User      @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  
+  receiverId        String
+  receiver          User      @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  
+  content           String
+  status            MessageStatus @default(sent)
+  readAt            DateTime?
+  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([createdAt])
+}
+
+model Earning {
+  id                String    @id @default(cuid())
+  creatorId         String
+  creator           User      @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  
+  amount            Float
+  currency          String    @default("ZAR")
+  
+  type              String    // "campaign_completion", "milestone_release", "withdrawal"
+  referenceId       String?   // Link to payment or application
+  
+  createdAt         DateTime  @default(now())
+
+  @@index([creatorId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id                String    @id @default(cuid())
+  userId            String
+  
+  type              String    // "campaign_applied", "application_approved", "payment_received", etc
+  title             String
+  message           String
+  
+  read              Boolean   @default(false)
+  readAt            DateTime?
+  
+  relatedId         String?   // Link to campaign, application, etc
+  
+  createdAt         DateTime  @default(now())
+
+  @@index([userId])
+  @@index([read])
+  @@index([createdAt])
+}
