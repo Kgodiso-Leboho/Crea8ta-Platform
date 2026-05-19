@@ -21,7 +21,7 @@ export const EarningsSection = ({ onNavigate }) => {
     setLoading(true);
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch(`${API_URL}/earnings`, {
+      const response = await fetch(`${API_URL}/payments/earnings`, {
         headers: {
           "Authorization": `Bearer ${token}`,
           "Content-Type": "application/json"
@@ -97,7 +97,7 @@ export const EarningsSection = ({ onNavigate }) => {
         
         {getFilteredTransactions().length === 0 ? (
           <div style={{ textAlign: "center", padding: 40, color: "var(--muted)" }}>
-            <Icon name="dollar" size={40} style={{ opacity: 0.3 }} />
+            <Icon name="R" size={40} style={{ opacity: 0.3 }} />
             <p>No transactions found</p>
           </div>
         ) : (
