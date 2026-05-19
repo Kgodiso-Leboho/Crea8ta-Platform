@@ -17,7 +17,17 @@ export const AnalyticsSection = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch(`${API_URL}/analytics?period=${selectedPeriod}`, {
+      const role = localStorage.getItem("userRole");
+
+      let endpoint = `${API_URL}/analytics/growth/metrics`;
+      
+      if (role === 'creator') {
+        endpoint = `${API_URL}/analytics/creator/dashboard`;
+      } else if (role === 'brand') {
+        endpoint = `${API_URL}/analytics/brand/dashboard`;
+      }
+
+      const response = await fetch(`${endpoint}?period=${selectedPeriod}`, {
         headers: {
           "Authorization": `Bearer ${token}`,
           "Content-Type": "application/json"
