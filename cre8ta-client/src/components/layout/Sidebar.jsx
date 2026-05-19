@@ -177,7 +177,7 @@ export const Sidebar = ({
               onNavigate("landing");
             }}
           >
-            <Icon name="logout" size={14} /> Log out
+            Log out
           </button>
         </div>
       </aside>
