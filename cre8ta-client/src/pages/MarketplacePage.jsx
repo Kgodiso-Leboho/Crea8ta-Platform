@@ -31,12 +31,19 @@ export const MarketplacePage = ({ onNavigate }) => {
     try {
       const response = await fetch(`${API_URL}/campaigns`);
       const resData = await response.json();
+      
       if (response.ok) {
-        setCampaigns(resData.data || []);
-        setFilteredCampaigns(resData.data || []);
+        const data = Array.isArray(resData.data) ? resData.data : [];
+        setCampaigns(data);
+        setFilteredCampaigns(data);
+      } else {
+        setCampaigns([]);
+        setFilteredCampaigns([]);
       }
     } catch (err) {
       console.error("Fetch error:", err);
+      setCampaigns([]);
+      setFilteredCampaigns([]);
     } finally {
       setLoading(false);
     }
@@ -52,7 +59,10 @@ export const MarketplacePage = ({ onNavigate }) => {
       const token = localStorage.getItem("token");
       const response = await fetch(`${API_URL}/campaigns/${campaign.id}/apply`, {
         method: "POST",
-        headers: { "Authorization": `Bearer ${token}` }
+        headers: { 
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        }
       });
 
       if (response.ok) {
@@ -68,6 +78,12 @@ export const MarketplacePage = ({ onNavigate }) => {
   };
 
   useEffect(() => {
+    // FIX: Check if campaigns is an array before filtering
+    if (!Array.isArray(campaigns)) {
+      setFilteredCampaigns([]);
+      return;
+    }
+
     let filtered = campaigns.filter(c => {
       const catMatch = selectedCategory === "all" || c.category === selectedCategory;
       const platMatch = selectedPlatform === "all" || c.platform === selectedPlatform;
@@ -82,7 +98,7 @@ export const MarketplacePage = ({ onNavigate }) => {
     setFilteredCampaigns(filtered);
   }, [selectedCategory, selectedPlatform, selectedBudget, campaigns]);
 
-  if (loading) return <div style={{ textAlign: "center", padding: 100 }}><Icon name="loader" size={40} /></div>;
+  if (loading) return <div style={{ textAlign: "center", padding: 100 }}><Icon name="loader" size={40} className="animate-spin" /></div>;
 
   return (
     <div style={{ animation: "fadeUp .4s ease" }}>
@@ -95,7 +111,9 @@ export const MarketplacePage = ({ onNavigate }) => {
                   <Badge variant="orange">{selectedCampaign.category}</Badge>
                   <h2 style={{ fontSize: 22, fontWeight: 800, marginTop: 10 }}>{selectedCampaign.title}</h2>
                 </div>
-                <button onClick={() => setSelectedCampaign(null)}><Icon name="x" size={20} /></button>
+                <button onClick={() => setSelectedCampaign(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+                  <Icon name="x" size={20} />
+                </button>
               </div>
               
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20 }}>
@@ -105,7 +123,7 @@ export const MarketplacePage = ({ onNavigate }) => {
                 </div>
                 <div style={{ background: "var(--surface)", padding: 14, borderRadius: 10 }}>
                   <div style={{ fontSize: 11, color: "var(--muted)" }}>DEADLINE</div>
-                  <div style={{ fontWeight: 700 }}>{new Date(selectedCampaign.deadline).toLocaleDateString()}</div>
+                  <div style={{ fontWeight: 700 }}>{selectedCampaign.deadline ? new Date(selectedCampaign.deadline).toLocaleDateString() : 'No Deadline'}</div>
                 </div>
               </div>
 
@@ -115,9 +133,9 @@ export const MarketplacePage = ({ onNavigate }) => {
                 variant="gold" 
                 style={{ width: "100%", justifyContent: "center" }}
                 onClick={() => handleApply(selectedCampaign)}
-                disabled={appliedCampaigns.includes(selectedCampaign.id)}
+                disabled={Array.isArray(appliedCampaigns) && appliedCampaigns.includes(selectedCampaign.id)}
               >
-                {appliedCampaigns.includes(selectedCampaign.id) ? "Already Applied" : "Apply Now"}
+                {Array.isArray(appliedCampaigns) && appliedCampaigns.includes(selectedCampaign.id) ? "Already Applied" : "Apply Now"}
               </Button>
             </div>
           </div>
@@ -132,34 +150,40 @@ export const MarketplacePage = ({ onNavigate }) => {
       <div className="card" style={{ padding: 20, marginBottom: 24, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
         <select className="input" value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)}>
           <option value="all">All Categories</option>
-          {["Fashion", "Tech", "Lifestyle", "Fitness"].map(c => <option key={c}>{c}</option>)}
+          {["Fashion", "Tech", "Lifestyle", "Fitness"].map(c => <option key={c} value={c}>{c}</option>)}
         </select>
         <select className="input" value={selectedPlatform} onChange={e => setSelectedPlatform(e.target.value)}>
           <option value="all">All Platforms</option>
-          {["Instagram", "TikTok", "YouTube"].map(p => <option key={p}>{p}</option>)}
+          {["Instagram", "TikTok", "YouTube"].map(p => <option key={p} value={p}>{p}</option>)}
         </select>
         <select className="input" value={selectedBudget} onChange={e => setSelectedBudget(e.target.value)}>
           <option value="all">All Budgets</option>
-          <option>Under R10K</option>
-          <option>R10K–R20K</option>
-          <option>R20K+</option>
+          <option value="Under R10K">Under R10K</option>
+          <option value="R10K–R20K">R10K–R20K</option>
+          <option value="R20K+">R20K+</option>
         </select>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 20 }}>
-        {filteredCampaigns.map(c => (
-          <div key={c.id} className="card" style={{ cursor: "pointer" }} onClick={() => setSelectedCampaign(c)}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 14 }}>
-              <h3 style={{ fontWeight: 700 }}>{c.title}</h3>
-              {appliedCampaigns.includes(c.id) && <Badge variant="green">Applied</Badge>}
+        {Array.isArray(filteredCampaigns) && filteredCampaigns.length > 0 ? (
+          filteredCampaigns.map(c => (
+            <div key={c.id} className="card" style={{ cursor: "pointer" }} onClick={() => setSelectedCampaign(c)}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 14 }}>
+                <h3 style={{ fontWeight: 700 }}>{c.title}</h3>
+                {Array.isArray(appliedCampaigns) && appliedCampaigns.includes(c.id) && <Badge variant="green">Applied</Badge>}
+              </div>
+              <p style={{ color: "var(--muted)", fontSize: 13, marginBottom: 16 }}>{c.description?.substring(0, 80)}...</p>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--border)", paddingTop: 14 }}>
+                <div style={{ fontWeight: 700, color: "#FF6B35" }}>R{c.budget?.toLocaleString()}</div>
+                <div style={{ fontSize: 11, color: "var(--muted)" }}>{c.platform}</div>
+              </div>
             </div>
-            <p style={{ color: "var(--muted)", fontSize: 13, marginBottom: 16 }}>{c.description?.substring(0, 80)}...</p>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--border)", paddingTop: 14 }}>
-              <div style={{ fontWeight: 700, color: "#FF6B35" }}>R{c.budget?.toLocaleString()}</div>
-              <div style={{ fontSize: 11, color: "var(--muted)" }}>{c.platform}</div>
-            </div>
+          ))
+        ) : (
+          <div style={{ gridColumn: "1 / -1", textAlign: "center", padding: "40px", color: "var(--muted)" }}>
+            No campaigns found matching your criteria.
           </div>
-        ))}
+        )}
       </div>
     </div>
   );
