@@ -1,12 +1,10 @@
 import nodemailer from 'nodemailer';
 import logger from '../config/logger.js';
 
-// Initialize email transporter
 let transporter;
 
 const initTransporter = () => {
   if (process.env.RESEND_API_KEY) {
-    // Using Resend (recommended)
     transporter = nodemailer.createTransport({
       host: 'smtp.resend.com',
       port: 465,
@@ -17,7 +15,6 @@ const initTransporter = () => {
       },
     });
   } else if (process.env.SMTP_HOST) {
-    // Fallback to Nodemailer
     transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port: parseInt(process.env.SMTP_PORT || 587),

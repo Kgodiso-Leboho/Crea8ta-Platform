@@ -7,7 +7,6 @@ export const uploadImage = async (file, folder = 'cre8ta') => {
       throw new Error('No file provided');
     }
 
-    // Convert buffer to base64
     const b64 = Buffer.from(file.buffer).toString('base64');
     const dataURI = `data:${file.mimetype};base64,${b64}`;
 
