@@ -18,13 +18,34 @@ const app = express();
 
 app.set('trust proxy', 1);
 
-app.use(helmet());
-app.use(
-  cors({
-    origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
-    credentials: true,
-  })
-);
+// ---- CORS ----
+const allowedOrigins = [
+  'https://cre8ta-platform.vercel.app',
+  'http://localhost:5173',
+  process.env.CLIENT_URL?.replace(/\/$/, ''), // optional, strips trailing slash
+].filter(Boolean);
+
+// Matches Vercel preview deployment URLs
+const vercelPreviewRegex =
+  /^https:\/\/cre8ta-platform-[a-z0-9]+-kgodisos-projects\.vercel\.app$/;
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    // allow requests with no origin (curl, Postman, server-to-server)
+    if (!origin) return callback(null, true);
+
+    if (allowedOrigins.includes(origin) || vercelPreviewRegex.test(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false); // no CORS headers, browser blocks it
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,
+};
+
+app.use(cors(corsOptions)); // must come before routes and rate limiter
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
 app.use(httpLogger);
 
