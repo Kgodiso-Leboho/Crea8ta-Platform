@@ -20,8 +20,11 @@ app.set('trust proxy', 1);
 
 const allowedOrigins = [
   'https://cre8ta-platform.vercel.app',
+  'https://cre8ta.co.za',
   'http://localhost:5173',
-  process.env.CLIENT_URL?.replace(/\/$/, ''), 
+  process.env.CLIENT_URL?.replace(/\/$/, ''),
+  process.env.CORS_ORIGIN?.replace(/\/$/, ''),
+  process.env.FRONTEND_PRODUCTION_URL?.replace(/\/$/, ''),
 ].filter(Boolean);
 
 const vercelPreviewRegex =
@@ -34,14 +37,15 @@ const corsOptions = {
     if (allowedOrigins.includes(origin) || vercelPreviewRegex.test(origin)) {
       return callback(null, true);
     }
-    return callback(null, false); 
+    return callback(null, false);
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
   credentials: true,
 };
 
-app.use(cors(corsOptions)); 
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
 app.use(httpLogger);
