@@ -4,20 +4,9 @@ import logger from '../config/logger.js';
 let transporter;
 
 const initTransporter = () => {
-  const resendKey = process.env.RESEND_API_KEY?.trim();
   const smtpHost = process.env.SMTP_HOST?.trim();
 
-  if (resendKey) {
-    transporter = nodemailer.createTransport({
-      host: 'smtp.resend.com',
-      port: 465,
-      secure: true,
-      auth: {
-        user: 'resend',
-        pass: resendKey,
-      },
-    });
-  } else if (smtpHost) {
+  if (smtpHost) {
     const port = parseInt(process.env.SMTP_PORT?.trim() || '587', 10);
     transporter = nodemailer.createTransport({
       host: smtpHost,
@@ -33,6 +22,38 @@ const initTransporter = () => {
 
 export const sendEmail = async (to, subject, html) => {
   try {
+    const resendKey = process.env.RESEND_API_KEY?.trim();
+    const from = process.env.SENDER_EMAIL?.trim() || 'noreply@cre8ta.co.za';
+
+    if (resendKey) {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from,
+          to: Array.isArray(to) ? to : [to],
+          subject,
+          html,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        logger.error(data, 'Resend API failed to send email');
+        return {
+          success: false,
+          error: data.message || `Resend API error (${response.status})`,
+        };
+      }
+
+      logger.info(`Email sent to ${to}`);
+      return { success: true, messageId: data.id };
+    }
+
     if (!transporter) {
       initTransporter();
     }
@@ -43,7 +64,7 @@ export const sendEmail = async (to, subject, html) => {
     }
 
     const result = await transporter.sendMail({
-      from: process.env.SENDER_EMAIL || 'noreply@cre8ta.co.za',
+      from,
       to,
       subject,
       html,
