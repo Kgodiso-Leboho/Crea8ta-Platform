@@ -173,6 +173,19 @@ export const authApi = {
     return data;
   },
 
+  async verifyEmail(token: string): Promise<{ success?: boolean; message?: string }> {
+    return apiFetch(`/auth/verify/${encodeURIComponent(token.trim())}`, {
+      method: 'GET',
+      skipAuth: true,
+    });
+  },
+
+  async resendVerification(): Promise<{ success?: boolean; message?: string }> {
+    return apiFetch('/auth/resend-verification', {
+      method: 'POST',
+    });
+  },
+
   async forgotPassword(email: string): Promise<{ message?: string }> {
     return apiFetch('/auth/forgot-password', {
       method: 'POST',

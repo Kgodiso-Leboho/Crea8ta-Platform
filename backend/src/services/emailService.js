@@ -54,21 +54,22 @@ export const sendEmail = async (to, subject, html) => {
 };
 
 export const sendVerificationEmail = async (email, token) => {
-  const verificationUrl = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
+  const baseUrl = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/+$/, '');
+  const verificationUrl = `${baseUrl}/?verifyToken=${encodeURIComponent(token)}`;
 
   const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2>Welcome to Cre8ta!</h2>
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #0C0D10;">
+      <h2>Welcome to Cre8ta.</h2>
       <p>Please verify your email address to activate your account.</p>
-      <a href="${verificationUrl}" style="background-color: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">
+      <a href="${verificationUrl}" style="background-color: #EA580C; color: #FFFFFF; padding: 12px 22px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 600;">
         Verify Email
       </a>
-      <p style="margin-top: 20px; color: #666;">
+      <p style="margin-top: 20px; color: #525866;">
         Or copy and paste this link in your browser:<br>
         <small>${verificationUrl}</small>
       </p>
-      <p style="color: #999; font-size: 12px; margin-top: 30px;">
-        This link will expire in 24 hours.
+      <p style="color: #999999; font-size: 12px; margin-top: 30px;">
+        If you did not create a Cre8ta account, you can safely ignore this email.
       </p>
     </div>
   `;

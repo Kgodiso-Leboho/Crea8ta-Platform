@@ -88,6 +88,9 @@ interface Cre8taContextValue {
   enterDemoWorkspace: (role: UserRole) => User;
   switchRole: (role: UserRole) => User;
   logout: () => void;
+  verifyEmail: (token: string) => Promise<{ ok: boolean; message: string }>;
+  resendVerificationEmail: () => Promise<{ ok: boolean; message: string }>;
+  refreshUser: () => Promise<User | null>;
   updateProfile: (input: UpdateProfileInput) => User | null;
   applyToCampaign: (campaignId: string, pitch: string) => { ok: boolean; message: string };
   createCampaign: (input: CreateCampaignInput) => Campaign;
@@ -677,6 +680,91 @@ export function Cre8taProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const refreshUser = useCallback(async (): Promise<User | null> => {
+    if (!getAccessToken()) return state.currentUser;
+    try {
+      const res = await usersApi.getCurrentProfile();
+      if (!res.user) return state.currentUser;
+      const mapped = mapRemoteUser(res.user);
+      setState((prev) => ({
+        ...prev,
+        currentUser: mapped,
+        creators: prev.creators.map((c) => (c.id === mapped.id ? mapped : c)),
+      }));
+      return mapped;
+    } catch {
+      return state.currentUser;
+    }
+  }, [state.currentUser]);
+
+  const verifyEmail = useCallback(
+    async (token: string): Promise<{ ok: boolean; message: string }> => {
+      const cleanToken = token.trim();
+      if (!cleanToken) {
+        return { ok: false, message: 'Verification token is required.' };
+      }
+
+      try {
+        const res = await authApi.verifyEmail(cleanToken);
+        setState((prev) =>
+          prev.currentUser
+            ? {
+                ...prev,
+                currentUser: { ...prev.currentUser, emailVerified: true },
+                creators: prev.creators.map((c) =>
+                  c.id === prev.currentUser?.id ? { ...c, emailVerified: true } : c
+                ),
+              }
+            : prev
+        );
+        return {
+          ok: true,
+          message: res.message || 'Email verified successfully.',
+        };
+      } catch (err: unknown) {
+        return {
+          ok: false,
+          message:
+            err instanceof Error
+              ? err.message
+              : 'Invalid or expired verification token.',
+        };
+      }
+    },
+    []
+  );
+
+  const resendVerificationEmail = useCallback(async (): Promise<{
+    ok: boolean;
+    message: string;
+  }> => {
+    if (!state.currentUser) {
+      return { ok: false, message: 'Sign in first to resend a verification email.' };
+    }
+    if (state.currentUser.emailVerified) {
+      return { ok: true, message: 'Your email address is already verified.' };
+    }
+    if (!getAccessToken()) {
+      return { ok: false, message: 'Please sign in again to send a verification email.' };
+    }
+
+    try {
+      const res = await authApi.resendVerification();
+      return {
+        ok: true,
+        message: res.message || `Verification link sent to ${state.currentUser.email}.`,
+      };
+    } catch (err: unknown) {
+      return {
+        ok: false,
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Unable to send verification email right now.',
+      };
+    }
+  }, [state.currentUser]);
+
   const updateProfile = useCallback(
     (input: UpdateProfileInput): User | null => {
       let updated: User | null = null;
@@ -1043,6 +1131,9 @@ export function Cre8taProvider({ children }: { children: React.ReactNode }) {
       enterDemoWorkspace,
       switchRole,
       logout,
+      verifyEmail,
+      resendVerificationEmail,
+      refreshUser,
       updateProfile,
       applyToCampaign,
       createCampaign,
@@ -1060,6 +1151,9 @@ export function Cre8taProvider({ children }: { children: React.ReactNode }) {
       enterDemoWorkspace,
       switchRole,
       logout,
+      verifyEmail,
+      resendVerificationEmail,
+      refreshUser,
       updateProfile,
       applyToCampaign,
       createCampaign,

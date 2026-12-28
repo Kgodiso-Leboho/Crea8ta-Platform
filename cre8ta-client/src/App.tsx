@@ -6,11 +6,26 @@ import type { BrandSection, CreatorSection, RoutePage } from './types/cre8ta';
 
 const LandingPage = lazy(() => import('./components/LandingPage'));
 const AuthPage = lazy(() => import('./components/AuthPage'));
+const VerifyEmailPage = lazy(() => import('./components/VerifyEmailPage'));
 const CreatorDashboard = lazy(() => import('./components/workspace/CreatorDashboard'));
 const BrandDashboard = lazy(() => import('./components/workspace/BrandDashboard'));
 const CampaignMarketplace = lazy(() => import('./components/features/CampaignMarketplace'));
 const AIToolsView = lazy(() => import('./components/features/AIToolsView'));
 const CreatorProfileView = lazy(() => import('./components/features/CreatorProfileView'));
+
+function readInitialVerificationState(): { isVerifyRoute: boolean; token: string | null } {
+  if (typeof window === 'undefined') return { isVerifyRoute: false, token: null };
+  const params = new URLSearchParams(window.location.search);
+  const queryVerifyToken = params.get('verifyToken')?.trim() || null;
+  const isVerifyPath = window.location.pathname.replace(/\/+$/, '') === '/verify-email';
+  if (queryVerifyToken) {
+    return { isVerifyRoute: true, token: queryVerifyToken };
+  }
+  if (isVerifyPath) {
+    return { isVerifyRoute: true, token: params.get('token')?.trim() || null };
+  }
+  return { isVerifyRoute: false, token: null };
+}
 
 function PageSkeleton() {
   return (
@@ -27,10 +42,19 @@ function PageSkeleton() {
 
 function Cre8taShell() {
   const { user, enterDemoWorkspace, isLiveBackend } = useCre8ta();
-  const [page, setPage] = useState<RoutePage>('landing');
+  const initialVerify = readInitialVerificationState();
+  const [page, setPage] = useState<RoutePage>(initialVerify.isVerifyRoute ? 'verify-email' : 'landing');
+  const [verifyToken, setVerifyToken] = useState<string | null>(initialVerify.token);
   const [creatorSection, setCreatorSection] = useState<CreatorSection>('overview');
   const [brandSection, setBrandSection] = useState<BrandSection>('brand-overview');
   const [selectedCreatorId, setSelectedCreatorId] = useState<string | undefined>(undefined);
+
+  const clearVerifyToken = useCallback(() => {
+    setVerifyToken(null);
+    if (typeof window !== 'undefined' && (window.location.search || window.location.pathname !== '/')) {
+      window.history.replaceState({}, '', '/');
+    }
+  }, []);
 
   const navigate = useCallback(
     (nextPage: RoutePage) => {
@@ -63,6 +87,7 @@ function Cre8taShell() {
       landing: "Cre8ta. | South Africa's Creator-Brand Collaboration Platform",
       login: 'Sign In | Cre8ta.',
       register: 'Create Account | Cre8ta.',
+      'verify-email': 'Verify Email | Cre8ta.',
       'creator-dashboard': 'Creator Workspace | Cre8ta.',
       'brand-dashboard': 'Brand Workspace | Cre8ta.',
       marketplace: 'Campaign Marketplace | Cre8ta.',
@@ -87,6 +112,14 @@ function Cre8taShell() {
           <AuthPage initialMode={page} onNavigate={navigate} />
         )}
 
+        {page === 'verify-email' && (
+          <VerifyEmailPage
+            token={verifyToken}
+            onNavigate={navigate}
+            onClearToken={clearVerifyToken}
+          />
+        )}
+
         {page === 'creator-dashboard' && (
           <CreatorDashboard
             section={creatorSection}
@@ -105,20 +138,20 @@ function Cre8taShell() {
         )}
 
         {page === 'marketplace' && (
-          <main className="mx-auto max-w-[1200px] px-6 py-10">
+          <main className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 sm:py-10">
             <CampaignMarketplace onNavigate={navigate} />
           </main>
         )}
 
         {page === 'ai-tools' && (
-          <main className="mx-auto max-w-[1200px] px-6 py-10">
+          <main className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 sm:py-10">
             <AIToolsView />
           </main>
         )}
 
         {page === 'creator-profile' && (
           <div className="min-h-screen bg-[#F7F7F8]">
-            <div className="mx-auto max-w-[1000px] px-6 py-8">
+            <div className="mx-auto max-w-[1000px] px-4 py-8 sm:px-6">
               <button
                 type="button"
                 onClick={() => navigate(backTarget)}

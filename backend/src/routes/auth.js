@@ -10,11 +10,12 @@ const router = Router();
 router.post('/register', authLimiter, validateRequest(registerSchema), authController.register);
 router.post('/login', authLimiter, validateRequest(loginSchema), authController.login);
 router.post('/refresh', authController.refreshToken);
-router.get('/verify/:token', authController.verifyEmail);
-router.post('/forgot-password', validateRequest(passwordResetSchema), authController.forgotPassword);
-router.post('/reset-password', validateRequest(newPasswordSchema), authController.resetPassword);
+router.get('/verify/:token', authLimiter, authController.verifyEmail);
+router.post('/forgot-password', authLimiter, validateRequest(passwordResetSchema), authController.forgotPassword);
+router.post('/reset-password', authLimiter, validateRequest(newPasswordSchema), authController.resetPassword);
 
 // Protected routes
+router.post('/resend-verification', authMiddleware, authLimiter, authController.resendVerification);
 router.post('/logout', authMiddleware, authController.logout);
 
 export default router;

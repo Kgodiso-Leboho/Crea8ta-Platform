@@ -157,6 +157,7 @@ export type RoutePage =
   | 'landing'
   | 'login'
   | 'register'
+  | 'verify-email'
   | 'creator-dashboard'
   | 'brand-dashboard'
   | 'marketplace'

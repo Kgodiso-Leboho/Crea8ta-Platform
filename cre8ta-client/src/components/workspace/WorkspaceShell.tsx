@@ -8,8 +8,10 @@ import {
   FileCheck2,
   LayoutGrid,
   LogOut,
+  Mail,
   Menu,
   PlusCircle,
+  RefreshCw,
   Sparkles,
   User as UserIcon,
   Users,
@@ -61,8 +63,35 @@ export function WorkspaceShell<T extends string>({
   headerAction,
   children,
 }: WorkspaceShellProps<T>) {
-  const { user, switchRole, logout, isLiveBackend } = useCre8ta();
+  const { user, switchRole, logout, isLiveBackend, resendVerificationEmail, refreshUser } =
+    useCre8ta();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sendingVerify, setSendingVerify] = useState(false);
+  const [checkingVerify, setCheckingVerify] = useState(false);
+  const [verifyNotice, setVerifyNotice] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const handleResendVerification = async () => {
+    setSendingVerify(true);
+    setVerifyNotice(null);
+    const res = await resendVerificationEmail();
+    setVerifyNotice({ ok: res.ok, text: res.message });
+    setSendingVerify(false);
+  };
+
+  const handleCheckVerification = async () => {
+    setCheckingVerify(true);
+    setVerifyNotice(null);
+    const updated = await refreshUser();
+    if (updated?.emailVerified) {
+      setVerifyNotice({ ok: true, text: 'Your email address is verified.' });
+    } else {
+      setVerifyNotice({
+        ok: false,
+        text: 'Still waiting for verification. Click the link in your inbox, then check again.',
+      });
+    }
+    setCheckingVerify(false);
+  };
 
   const items = (role === 'brand' ? BRAND_NAV : CREATOR_NAV) as NavItem<T>[];
   const activeLabel = items.find((i) => i.id === activeSection)?.label ?? 'Workspace';
@@ -218,7 +247,65 @@ export function WorkspaceShell<T extends string>({
           {headerAction && <div className="shrink-0">{headerAction}</div>}
         </header>
 
-        <main className="mx-auto max-w-[1160px] px-6 py-8">{children}</main>
+        <main className="mx-auto max-w-[1160px] px-4 py-6 sm:px-6 sm:py-8">
+          {user && !user.emailVerified && (
+            <div
+              role="region"
+              aria-label="Email verification notice"
+              className="mb-6 rounded-xl border border-orange-200 bg-[#FFF7F2] px-4 py-3.5 sm:px-5"
+            >
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EA580C]/10 text-[#EA580C]">
+                    <Mail className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#0C0D10]">
+                      Verify your email address
+                    </p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-[#525866]">
+                      Confirm <span className="font-medium text-[#0C0D10]">{user.email}</span> to
+                      complete your account setup and unlock verified status.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+                  <button
+                    type="button"
+                    disabled={sendingVerify}
+                    onClick={handleResendVerification}
+                    className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#EA580C] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#C2410C] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {sendingVerify ? 'Sending...' : 'Send verification email'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={checkingVerify}
+                    onClick={handleCheckVerification}
+                    className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-[#0C0D10] transition-colors hover:border-[#0C0D10] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${checkingVerify ? 'animate-spin' : ''}`} />
+                    Check status
+                  </button>
+                </div>
+              </div>
+
+              {verifyNotice && (
+                <p
+                  role="status"
+                  className={`mt-2.5 text-xs font-medium ${
+                    verifyNotice.ok ? 'text-emerald-700' : 'text-red-700'
+                  }`}
+                >
+                  {verifyNotice.text}
+                </p>
+              )}
+            </div>
+          )}
+
+          {children}
+        </main>
       </div>
     </div>
   );

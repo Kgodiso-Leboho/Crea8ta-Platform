@@ -131,14 +131,18 @@ export const refreshToken = asyncHandler(async (req, res) => {
 });
 
 export const verifyEmail = asyncHandler(async (req, res) => {
-  const { token } = req.params;
+  const token = typeof req.params?.token === 'string' ? req.params.token.trim() : '';
+
+  if (!token || token.length > 128) {
+    throw new AppError('Invalid verification token', 400);
+  }
 
   const user = await prisma.user.findFirst({
     where: { verificationToken: token },
   });
 
   if (!user) {
-    throw new AppError('Invalid verification token', 400);
+    throw new AppError('Invalid or already used verification token', 400);
   }
 
   await prisma.user.update({
@@ -153,6 +157,44 @@ export const verifyEmail = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     message: 'Email verified successfully',
+  });
+});
+
+export const resendVerification = asyncHandler(async (req, res) => {
+  const user = await prisma.user.findUnique({
+    where: { id: req.userId },
+  });
+
+  if (!user) {
+    throw new AppError('User not found', 404);
+  }
+
+  if (user.verified || user.emailVerified) {
+    return res.json({
+      success: true,
+      message: 'Your email address is already verified',
+    });
+  }
+
+  const verificationToken = generateVerificationToken();
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { verificationToken },
+  });
+
+  const emailResult = await sendVerificationEmail(user.email, verificationToken);
+
+  if (!emailResult?.success) {
+    throw new AppError(
+      'Email delivery is not configured on the server yet. Please configure RESEND_API_KEY or SMTP settings.',
+      503
+    );
+  }
+
+  res.json({
+    success: true,
+    message: `Verification link sent to ${user.email}`,
   });
 });
 
