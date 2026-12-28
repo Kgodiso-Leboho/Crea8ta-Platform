@@ -288,6 +288,8 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                 src={ASSETS.ugcRooftopFriends}
                 alt="Two South African creators filming a golden-hour Reel together"
                 referrerPolicy="no-referrer"
+                fetchPriority="high"
+                decoding="async"
                 className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-2.5 pt-8 sm:p-4 sm:pt-12">
@@ -310,6 +312,8 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                 src={ASSETS.ugcFashionMirror}
                 alt="South African fashion creator styling an outfit by a sunlit studio mirror"
                 referrerPolicy="no-referrer"
+                fetchPriority="high"
+                decoding="async"
                 className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-2.5 pt-8 sm:p-4 sm:pt-12">
@@ -341,18 +345,24 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                     src={ASSETS.tshepiso}
                     alt="Tshepiso Malema"
                     referrerPolicy="no-referrer"
+                    loading="lazy"
+                    decoding="async"
                     className="h-6 w-6 rounded-full border-2 border-[#EA580C] object-cover sm:h-8 sm:w-8"
                   />
                   <img
                     src={ASSETS.lesley}
                     alt="Lesley Zibu"
                     referrerPolicy="no-referrer"
+                    loading="lazy"
+                    decoding="async"
                     className="h-6 w-6 rounded-full border-2 border-[#EA580C] object-cover sm:h-8 sm:w-8"
                   />
                   <img
                     src={ASSETS.naledi}
                     alt="Naledi Khumalo"
                     referrerPolicy="no-referrer"
+                    loading="lazy"
+                    decoding="async"
                     className="h-6 w-6 rounded-full border-2 border-[#EA580C] object-cover sm:h-8 sm:w-8"
                   />
                 </div>
@@ -377,6 +387,8 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                         src={row.avatar}
                         alt={row.handle}
                         referrerPolicy="no-referrer"
+                        loading="lazy"
+                        decoding="async"
                         className="h-4 w-4 shrink-0 rounded-full object-cover sm:h-5 sm:w-5"
                       />
                       <span className="truncate text-[10px] font-semibold sm:text-[11px]">
@@ -401,6 +413,8 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                 src={ASSETS.ugcGrwmSkincare}
                 alt="Creator filming a natural-light morning skincare GRWM routine"
                 referrerPolicy="no-referrer"
+                fetchPriority="high"
+                decoding="async"
                 className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-2.5 pt-8 sm:p-4 sm:pt-12">
@@ -514,6 +528,8 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                             src={briefThumbnails[brief.id] ?? ASSETS.bathuCampaign}
                             alt={brief.brandName}
                             referrerPolicy="no-referrer"
+                            loading="lazy"
+                            decoding="async"
                             className="h-12 w-10 shrink-0 rounded-lg object-cover sm:h-14 sm:w-12 sm:rounded-xl"
                           />
                           <div className="min-w-0">

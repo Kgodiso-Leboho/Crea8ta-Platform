@@ -316,6 +316,8 @@ export function SwipeableIllustrationStack({
                     alt={card.alt}
                     draggable={false}
                     referrerPolicy="no-referrer"
+                    loading={stackPos <= 1 ? 'eager' : 'lazy'}
+                    decoding="async"
                     className="h-full w-full object-cover object-center"
                   />
                 </div>
