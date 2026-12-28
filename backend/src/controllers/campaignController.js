@@ -1,17 +1,27 @@
 import prisma from '../config/database.js';
-import logger from '../config/logger.js';
 import { asyncHandler, AppError } from '../middleware/errorHandler.js';
 import { formatPaginationParams, getPaginationInfo } from '../utils/helpers.js';
-import { sendApplicationNotificationEmail } from '../services/emailService.js';
 
-// Create campaign (Brand only)
 export const createCampaign = asyncHandler(async (req, res) => {
   const { userId } = req.user;
-  const { title, description, budget, category, platform, niche, deliverables, requirements, deadline, startDate, endDate, maxCreators } = req.validatedData;
+  const {
+    title,
+    description,
+    budget,
+    category,
+    platform,
+    niche,
+    deliverables,
+    requirements,
+    deadline,
+    startDate,
+    endDate,
+    maxCreators,
+    status,
+  } = req.validatedData;
 
-  // Verify user is a brand
   const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (user.role !== 'brand') {
+  if (!user || user.role !== 'brand') {
     throw new AppError('Only brands can create campaigns', 403);
   }
 
@@ -25,12 +35,17 @@ export const createCampaign = asyncHandler(async (req, res) => {
       platform,
       niche,
       deliverables,
-      requirements,
+      requirements: requirements ?? [],
       deadline: new Date(deadline),
       startDate: startDate ? new Date(startDate) : undefined,
       endDate: endDate ? new Date(endDate) : undefined,
       maxCreators,
-      status: 'draft',
+      status: status === 'active' ? 'active' : 'draft',
+    },
+    include: {
+      brand: {
+        select: { id: true, name: true, avatarUrl: true, brandProfile: true },
+      },
     },
   });
 
@@ -41,18 +56,32 @@ export const createCampaign = asyncHandler(async (req, res) => {
   });
 });
 
-// List campaigns with filters
 export const listCampaigns = asyncHandler(async (req, res) => {
-  const { page, limit, category, platform, status, niche, minBudget, maxBudget } = req.query;
+  const { page, limit, category, platform, niche, minBudget, maxBudget, status } = req.query;
   const { skip, take } = formatPaginationParams(page, limit);
 
+  const parsedMin = minBudget !== undefined ? parseFloat(String(minBudget)) : NaN;
+  const parsedMax = maxBudget !== undefined ? parseFloat(String(maxBudget)) : NaN;
+  const hasMin = Number.isFinite(parsedMin) && parsedMin >= 0;
+  const hasMax = Number.isFinite(parsedMax) && parsedMax >= 0;
+
+  const allowedPublicStatuses = ['active', 'completed'];
+  const statusFilter =
+    typeof status === 'string' && allowedPublicStatuses.includes(status)
+      ? status
+      : { in: allowedPublicStatuses };
+
   const where = {
-    status: { in: ['active', 'completed'] }, 
-    ...(category && { category }),
-    ...(platform && { platform }),
-    ...(niche && { niche }),
-    ...(minBudget && { budget: { gte: parseFloat(minBudget) } }),
-    ...(maxBudget && { budget: { lte: parseFloat(maxBudget) } }),
+    status: statusFilter,
+    ...(category && { category: { equals: String(category), mode: 'insensitive' } }),
+    ...(platform && { platform: { equals: String(platform), mode: 'insensitive' } }),
+    ...(niche && { niche: { equals: String(niche), mode: 'insensitive' } }),
+    ...((hasMin || hasMax) && {
+      budget: {
+        ...(hasMin && { gte: parsedMin }),
+        ...(hasMax && { lte: parsedMax }),
+      },
+    }),
   };
 
   const [campaigns, total] = await Promise.all([
@@ -60,10 +89,10 @@ export const listCampaigns = asyncHandler(async (req, res) => {
       where,
       include: {
         brand: {
-          select: { id: true, name: true, avatarUrl: true },
+          select: { id: true, name: true, avatarUrl: true, brandProfile: true },
         },
-        applications: {
-          select: { id: true, creatorId: true },
+        _count: {
+          select: { applications: true },
         },
       },
       skip,
@@ -82,22 +111,18 @@ export const listCampaigns = asyncHandler(async (req, res) => {
   });
 });
 
-// Get campaign details
 export const getCampaignDetails = asyncHandler(async (req, res) => {
   const { id } = req.params;
 
+  // Never expose private creator applications or emails on public campaign details
   const campaign = await prisma.campaign.findUnique({
     where: { id },
     include: {
       brand: {
         select: { id: true, name: true, avatarUrl: true, brandProfile: true },
       },
-      applications: {
-        include: {
-          creator: {
-            select: { id: true, name: true, avatarUrl: true },
-          },
-        },
+      _count: {
+        select: { applications: true },
       },
     },
   });
@@ -112,7 +137,6 @@ export const getCampaignDetails = asyncHandler(async (req, res) => {
   });
 });
 
-// Update campaign
 export const updateCampaign = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { userId } = req.user;
@@ -135,6 +159,8 @@ export const updateCampaign = asyncHandler(async (req, res) => {
     data: {
       ...updateData,
       ...(updateData.deadline && { deadline: new Date(updateData.deadline) }),
+      ...(updateData.startDate && { startDate: new Date(updateData.startDate) }),
+      ...(updateData.endDate && { endDate: new Date(updateData.endDate) }),
     },
   });
 
@@ -145,7 +171,6 @@ export const updateCampaign = asyncHandler(async (req, res) => {
   });
 });
 
-// Delete campaign
 export const deleteCampaign = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { userId } = req.user;
@@ -172,7 +197,6 @@ export const deleteCampaign = asyncHandler(async (req, res) => {
   });
 });
 
-// Get brand's campaigns
 export const getBrandCampaigns = asyncHandler(async (req, res) => {
   const { userId } = req.user;
   const { page, limit, status } = req.query;
@@ -180,14 +204,26 @@ export const getBrandCampaigns = asyncHandler(async (req, res) => {
 
   const where = {
     brandId: userId,
-    ...(status && { status }),
+    ...(status && { status: String(status) }),
   };
 
   const [campaigns, total] = await Promise.all([
     prisma.campaign.findMany({
       where,
       include: {
-        applications: { select: { id: true, status: true } },
+        applications: {
+          select: {
+            id: true,
+            status: true,
+            creatorId: true,
+            proposal: true,
+            proposedRate: true,
+            submittedAt: true,
+            creator: {
+              select: { id: true, name: true, avatarUrl: true, creatorProfile: true },
+            },
+          },
+        },
       },
       skip,
       take,
@@ -205,7 +241,6 @@ export const getBrandCampaigns = asyncHandler(async (req, res) => {
   });
 });
 
-// Publish campaign (change status from draft to active)
 export const publishCampaign = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { userId } = req.user;
@@ -238,7 +273,6 @@ export const publishCampaign = asyncHandler(async (req, res) => {
   });
 });
 
-// Close campaign
 export const closeCampaign = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { userId } = req.user;

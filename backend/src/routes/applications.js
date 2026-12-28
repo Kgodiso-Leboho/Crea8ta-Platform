@@ -1,23 +1,40 @@
 import { Router } from 'express';
 import * as applicationController from '../controllers/applicationController.js';
 import { authMiddleware, creatorOnly, brandOnly } from '../middleware/auth.js';
-import { validateRequest, applicationSchema } from '../middleware/validation.js';
+import {
+  validateRequest,
+  applicationSchema,
+  applicationStatusSchema,
+} from '../middleware/validation.js';
 
 const router = Router();
 
-// All routes require authentication
 router.use(authMiddleware);
 
 // Creator routes
-router.post('/:campaignId/apply', creatorOnly, validateRequest(applicationSchema), applicationController.applyToCampaign);
 router.get('/creator/my-applications', creatorOnly, applicationController.getCreatorApplications);
-router.post('/creator/:applicationId/withdraw', creatorOnly, applicationController.withdrawApplication);
+router.post(
+  '/creator/:applicationId/withdraw',
+  creatorOnly,
+  applicationController.withdrawApplication
+);
+router.post(
+  '/:campaignId/apply',
+  creatorOnly,
+  validateRequest(applicationSchema),
+  applicationController.applyToCampaign
+);
 
 // Brand routes
 router.get('/:campaignId/applications', brandOnly, applicationController.getCampaignApplications);
-router.put('/:applicationId/status', brandOnly, applicationController.updateApplicationStatus);
+router.put(
+  '/:applicationId/status',
+  brandOnly,
+  validateRequest(applicationStatusSchema),
+  applicationController.updateApplicationStatus
+);
 
-// Common routes
+// Dynamic detail route placed last
 router.get('/:applicationId', applicationController.getApplicationDetails);
 
 export default router;

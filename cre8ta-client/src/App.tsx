@@ -1,152 +1,142 @@
-import { useState, useEffect, useRef } from "react";
-import "./styles/global.css";
-import "./styles/animations.css";
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { TopNav } from './components/ui/TopNav';
+import { Cre8taProvider, useCre8ta } from './context/Cre8taContext';
+import type { BrandSection, CreatorSection, RoutePage } from './types/cre8ta';
 
-import { AuthProvider, useAuth } from "./context/AuthContext";
-import { type PageRoute } from "./types";
-import { Navbar } from "./components/layout/NavBar";
-import { LandingPage } from "./pages/LandingPage";
-import { AuthPage } from "./pages/AuthPage";
-import { CreatorDashboard } from "./pages/CreatorDashboard";
-import { BrandDashboard } from "./pages/BrandDashboard";
-import { MarketplacePage } from "./pages/MarketplacePage";
-import { AIToolsPage } from "./pages/AIToolsPage";
-import { CreatorProfilePage } from "./pages/CreatorProfilePage";
-import { VerifyEmail } from "./pages/VerifyEmail";
-import { ResetPasswordPage } from "./pages/ResetPasswordPage";
+const LandingPage = lazy(() => import('./components/LandingPage'));
+const AuthPage = lazy(() => import('./components/AuthPage'));
+const CreatorDashboard = lazy(() => import('./components/workspace/CreatorDashboard'));
+const BrandDashboard = lazy(() => import('./components/workspace/BrandDashboard'));
+const CampaignMarketplace = lazy(() => import('./components/features/CampaignMarketplace'));
+const AIToolsView = lazy(() => import('./components/features/AIToolsView'));
+const CreatorProfileView = lazy(() => import('./components/features/CreatorProfileView'));
 
-const AppContent = () => {
-  const { user, loading } = useAuth();
-  const [page, setPage] = useState<PageRoute>("landing");
-  const [creatorSection, setCreatorSection] = useState<string>("overview");
-  const [brandSection, setBrandSection] = useState<string>("brand-overview");
-  const [selectedCreatorId, setSelectedCreatorId] = useState<string | number | undefined>(undefined);
-  const [resetToken, setResetToken] = useState<string>(() => {
-    return new URLSearchParams(window.location.search).get("token") || "";
-  });
-  const initialRedirectDone = useRef<boolean>(false);
-
-  useEffect(() => {
-    if (window.location.pathname === "/verify-email") {
-      setPage("verify-email");
-      return;
-    }
-
-    if (window.location.pathname === "/reset-password") {
-      const token = new URLSearchParams(window.location.search).get("token") || "";
-      setResetToken(token);
-      setPage("reset-password");
-      return;
-    }
-
-    if (loading) return;
-
-    if (user) {
-      if (!initialRedirectDone.current || page === "login" || page === "register") {
-        initialRedirectDone.current = true;
-        setPage(user.role === "brand" ? "brand-dashboard" : "creator-dashboard");
-      }
-    } else {
-      initialRedirectDone.current = true;
-    }
-  }, [loading, user, page]);
-
-  const navigate = (p: PageRoute) => {
-    if (
-      p !== "reset-password" &&
-      p !== "verify-email" &&
-      (window.location.pathname === "/reset-password" ||
-        window.location.pathname === "/verify-email")
-    ) {
-      window.history.replaceState({}, "", "/");
-    }
-
-    setPage(p);
-    if (p === "creator-dashboard") setCreatorSection("overview");
-    if (p === "brand-dashboard") setBrandSection("brand-overview");
-    if (p !== "creator-profile") setSelectedCreatorId(undefined);
-    window.scrollTo(0, 0);
-  };
-
-  const handleCreatorSection = (s: string) => {
-    setCreatorSection(s);
-    setPage("creator-dashboard");
-  };
-
-  const handleBrandSection = (s: string) => {
-    setBrandSection(s);
-    setPage("brand-dashboard");
-  };
-
-  const backToDashboardRoute: PageRoute =
-    user?.role === "brand" ? "brand-dashboard" : "creator-dashboard";
-
-  const showNavbar =
-    page === "landing" || page === "marketplace" || page === "ai-tools";
-
+function PageSkeleton() {
   return (
-    <div className="cre8ta-root">
-      {showNavbar && <Navbar onNavigate={navigate} currentPage={page} />}
-
-      {page === "landing" && <LandingPage onNavigate={navigate} />}
-      {page === "login" && <AuthPage mode="login" onNavigate={navigate} />}
-      {page === "register" && <AuthPage mode="register" onNavigate={navigate} />}
-      {page === "verify-email" && <VerifyEmail onNavigate={navigate} />}
-      {page === "reset-password" && (
-        <ResetPasswordPage token={resetToken} onNavigate={navigate} />
-      )}
-
-      {page === "creator-dashboard" && (
-        <CreatorDashboard
-          section={creatorSection}
-          onSection={handleCreatorSection}
-          onNavigate={navigate}
-        />
-      )}
-
-      {page === "creator-profile" && (
-        <div style={{ maxWidth: 960, margin: "0 auto", padding: "40px 24px" }}>
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={() => navigate(backToDashboardRoute)}
-            style={{ marginBottom: 20 }}
-          >
-            ← Back to dashboard
-          </button>
-          <CreatorProfilePage
-            onNavigate={navigate}
-            creatorId={selectedCreatorId}
-          />
-        </div>
-      )}
-
-      {page === "brand-dashboard" && (
-        <BrandDashboard
-          section={brandSection}
-          onSection={handleBrandSection}
-          onNavigate={navigate}
-        />
-      )}
-
-      {page === "marketplace" && (
-        <div style={{ padding: "80px 24px 60px", maxWidth: 1200, margin: "0 auto" }}>
-          <MarketplacePage onNavigate={navigate} />
-        </div>
-      )}
-
-      {page === "ai-tools" && (
-        <div style={{ padding: "80px 24px 60px", maxWidth: 900, margin: "0 auto" }}>
-          <AIToolsPage />
-        </div>
-      )}
+    <div className="mx-auto max-w-[1200px] px-6 py-12">
+      <div className="h-8 w-56 animate-pulse rounded-lg bg-neutral-200" />
+      <div className="mt-6 grid gap-5 sm:grid-cols-3">
+        <div className="h-32 animate-pulse rounded-xl bg-neutral-100" />
+        <div className="h-32 animate-pulse rounded-xl bg-neutral-100" />
+        <div className="h-32 animate-pulse rounded-xl bg-neutral-100" />
+      </div>
     </div>
   );
-};
+}
+
+function Cre8taShell() {
+  const { user, enterDemoWorkspace } = useCre8ta();
+  const [page, setPage] = useState<RoutePage>('landing');
+  const [creatorSection, setCreatorSection] = useState<CreatorSection>('overview');
+  const [brandSection, setBrandSection] = useState<BrandSection>('brand-overview');
+  const [selectedCreatorId, setSelectedCreatorId] = useState<string | undefined>(undefined);
+
+  const navigate = useCallback(
+    (nextPage: RoutePage) => {
+      if (nextPage === 'creator-dashboard' && !user) {
+        enterDemoWorkspace('creator');
+      } else if (nextPage === 'brand-dashboard' && !user) {
+        enterDemoWorkspace('brand');
+      }
+
+      setPage(nextPage);
+      if (nextPage === 'creator-dashboard') setCreatorSection('overview');
+      if (nextPage === 'brand-dashboard') setBrandSection('brand-overview');
+      if (nextPage !== 'creator-profile') setSelectedCreatorId(undefined);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    },
+    [user, enterDemoWorkspace]
+  );
+
+  const openCreatorProfile = useCallback((creatorId: string) => {
+    setSelectedCreatorId(creatorId);
+    setPage('creator-profile');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+
+  useEffect(() => {
+    const titles: Record<RoutePage, string> = {
+      landing: "Cre8ta. | South Africa's Creator-Brand Collaboration Platform",
+      login: 'Sign In | Cre8ta.',
+      register: 'Create Account | Cre8ta.',
+      'creator-dashboard': 'Creator Workspace | Cre8ta.',
+      'brand-dashboard': 'Brand Workspace | Cre8ta.',
+      marketplace: 'Campaign Marketplace | Cre8ta.',
+      'ai-tools': 'AI Creator Studio | Cre8ta.',
+      'creator-profile': 'Creator Profile | Cre8ta.',
+    };
+    document.title = titles[page];
+  }, [page]);
+
+  const showPublicNav = page === 'landing' || page === 'marketplace' || page === 'ai-tools';
+  const backTarget: RoutePage =
+    user?.role === 'brand' ? 'brand-dashboard' : user ? 'creator-dashboard' : 'landing';
+
+  return (
+    <div className="min-h-screen bg-white text-[#0C0D10]">
+      {showPublicNav && <TopNav currentPage={page} onNavigate={navigate} />}
+
+      <Suspense fallback={<PageSkeleton />}>
+        {page === 'landing' && <LandingPage onNavigate={navigate} />}
+
+        {(page === 'login' || page === 'register') && (
+          <AuthPage initialMode={page} onNavigate={navigate} />
+        )}
+
+        {page === 'creator-dashboard' && (
+          <CreatorDashboard
+            section={creatorSection}
+            onSection={setCreatorSection}
+            onNavigate={navigate}
+          />
+        )}
+
+        {page === 'brand-dashboard' && (
+          <BrandDashboard
+            section={brandSection}
+            onSection={setBrandSection}
+            onNavigate={navigate}
+            onViewCreator={openCreatorProfile}
+          />
+        )}
+
+        {page === 'marketplace' && (
+          <main className="mx-auto max-w-[1200px] px-6 py-10">
+            <CampaignMarketplace onNavigate={navigate} />
+          </main>
+        )}
+
+        {page === 'ai-tools' && (
+          <main className="mx-auto max-w-[1200px] px-6 py-10">
+            <AIToolsView />
+          </main>
+        )}
+
+        {page === 'creator-profile' && (
+          <div className="min-h-screen bg-[#F7F7F8]">
+            <div className="mx-auto max-w-[1000px] px-6 py-8">
+              <button
+                type="button"
+                onClick={() => navigate(backTarget)}
+                className="mb-6 inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#525866] transition-colors hover:text-[#0C0D10]"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back to workspace
+              </button>
+              <CreatorProfileView creatorId={selectedCreatorId} />
+            </div>
+          </div>
+        )}
+      </Suspense>
+    </div>
+  );
+}
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <Cre8taProvider>
+      <Cre8taShell />
+    </Cre8taProvider>
   );
 }

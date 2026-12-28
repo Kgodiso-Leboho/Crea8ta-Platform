@@ -1,8 +1,7 @@
 import prisma from '../config/database.js';
-import logger from '../config/logger.js';
 import { asyncHandler, AppError } from '../middleware/errorHandler.js';
 import { formatPaginationParams, sanitizeUser, getPaginationInfo } from '../utils/helpers.js';
-import { uploadImage, deleteImage } from '../services/storageService.js';
+import { uploadImage } from '../services/storageService.js';
 
 export const getCurrentProfile = asyncHandler(async (req, res) => {
   const { userId } = req.user;
@@ -12,6 +11,7 @@ export const getCurrentProfile = asyncHandler(async (req, res) => {
     include: {
       creatorProfile: true,
       brandProfile: true,
+      portfolio: true,
     },
   });
 
@@ -31,14 +31,15 @@ export const updateProfile = asyncHandler(async (req, res) => {
   const { userId } = req.user;
   const { name, bio, location, avatarUrl } = req.validatedData;
 
+  const data = {};
+  if (name !== undefined) data.name = name;
+  if (bio !== undefined) data.bio = bio;
+  if (location !== undefined) data.location = location;
+  if (avatarUrl !== undefined) data.avatarUrl = avatarUrl || null;
+
   const user = await prisma.user.update({
     where: { id: userId },
-    data: {
-      ...(name && { name }),
-      ...(bio && { bio }),
-      ...(location && { location }),
-      ...(avatarUrl && { avatarUrl }),
-    },
+    data,
     include: {
       creatorProfile: true,
       brandProfile: true,
@@ -62,17 +63,22 @@ export const updateCreatorProfile = asyncHandler(async (req, res) => {
     where: { id: userId },
   });
 
-  if (user.role !== 'creator') {
+  if (!user || user.role !== 'creator') {
     throw new AppError('Only creators can update creator profile', 403);
   }
 
-  const profile = await prisma.creatorProfile.update({
+  const data = {};
+  if (niches !== undefined) data.niches = niches;
+  if (socialLinks !== undefined) data.socialLinks = socialLinks;
+  if (monthlyViews !== undefined) data.monthlyViews = monthlyViews;
+  if (avgRate !== undefined) data.avgRate = avgRate;
+
+  const profile = await prisma.creatorProfile.upsert({
     where: { userId },
-    data: {
-      ...(niches && { niches }),
-      ...(socialLinks && { socialLinks }),
-      ...(monthlyViews && { monthlyViews }),
-      ...(avgRate && { avgRate }),
+    update: data,
+    create: {
+      userId,
+      ...data,
     },
   });
 
@@ -91,17 +97,23 @@ export const updateBrandProfile = asyncHandler(async (req, res) => {
     where: { id: userId },
   });
 
-  if (user.role !== 'brand') {
+  if (!user || user.role !== 'brand') {
     throw new AppError('Only brands can update brand profile', 403);
   }
 
-  const profile = await prisma.brandProfile.update({
+  const data = {};
+  if (companyName !== undefined) data.companyName = companyName;
+  if (website !== undefined) data.website = website || null;
+  if (industry !== undefined) data.industry = industry;
+  if (foundedYear !== undefined) data.foundedYear = foundedYear;
+
+  const profile = await prisma.brandProfile.upsert({
     where: { userId },
-    data: {
-      ...(companyName && { companyName }),
-      ...(website && { website }),
-      ...(industry && { industry }),
-      ...(foundedYear && { foundedYear }),
+    update: data,
+    create: {
+      userId,
+      companyName: companyName || user.name,
+      ...data,
     },
   });
 
@@ -120,6 +132,7 @@ export const getUserById = asyncHandler(async (req, res) => {
     include: {
       creatorProfile: true,
       brandProfile: true,
+      portfolio: true,
     },
   });
 
@@ -134,32 +147,36 @@ export const getUserById = asyncHandler(async (req, res) => {
 });
 
 export const listCreators = asyncHandler(async (req, res) => {
-  const { page, limit, niche, minFollowers, maxFollowers, location, sort } = req.query;
+  const { page, limit, niche, minFollowers, maxFollowers, location } = req.query;
   const { skip, take } = formatPaginationParams(page, limit);
 
   const where = {
     role: 'creator',
-    ...(location && { location }),
+    ...(location && { location: { contains: String(location), mode: 'insensitive' } }),
   };
 
-  // Apply filters for creator profile
-  if (niche || minFollowers || maxFollowers) {
+  const parsedMin = minFollowers !== undefined ? parseInt(String(minFollowers), 10) : NaN;
+  const parsedMax = maxFollowers !== undefined ? parseInt(String(maxFollowers), 10) : NaN;
+  const hasMin = Number.isFinite(parsedMin) && parsedMin >= 0;
+  const hasMax = Number.isFinite(parsedMax) && parsedMax >= 0;
+
+  if (niche || hasMin || hasMax) {
     where.creatorProfile = {};
     if (niche) {
-      where.creatorProfile.niches = { hasSome: [niche] };
+      where.creatorProfile.niches = { hasSome: [String(niche)] };
     }
-    if (minFollowers) {
-      where.creatorProfile.followers = { gte: parseInt(minFollowers) };
-    }
-    if (maxFollowers) {
-      where.creatorProfile.followers = { lte: parseInt(maxFollowers) };
+    if (hasMin || hasMax) {
+      where.creatorProfile.followers = {
+        ...(hasMin && { gte: parsedMin }),
+        ...(hasMax && { lte: parsedMax }),
+      };
     }
   }
 
   const [creators, total] = await Promise.all([
     prisma.user.findMany({
       where,
-      include: { creatorProfile: true },
+      include: { creatorProfile: true, portfolio: true },
       skip,
       take,
       orderBy: { createdAt: 'desc' },
@@ -184,7 +201,7 @@ export const listBrands = asyncHandler(async (req, res) => {
 
   const where = {
     role: 'brand',
-    ...(industry && { brandProfile: { industry } }),
+    ...(industry && { brandProfile: { industry: String(industry) } }),
     ...(verified === 'true' && { verified: true }),
   };
 
@@ -213,14 +230,12 @@ export const listBrands = asyncHandler(async (req, res) => {
 export const getCreatorProfile = asyncHandler(async (req, res) => {
   const { id } = req.params;
 
+  // Fixed: portfolio is a relation on User; portfolioItems is a Json scalar on CreatorProfile
   const user = await prisma.user.findUnique({
     where: { id },
     include: {
-      creatorProfile: {
-        include: {
-          portfolioItems: true,
-        },
-      },
+      creatorProfile: true,
+      portfolio: true,
     },
   });
 
@@ -270,6 +285,10 @@ export const uploadAvatar = asyncHandler(async (req, res) => {
   const user = await prisma.user.update({
     where: { id: userId },
     data: { avatarUrl: result.url },
+    include: {
+      creatorProfile: true,
+      brandProfile: true,
+    },
   });
 
   res.json({

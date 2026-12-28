@@ -180,7 +180,7 @@ export const getTrendingCreators = async (limit = 10) => {
       orderBy: [{ followers: 'desc' }, { engagementRate: 'desc' }],
       include: {
         user: {
-          select: { id: true, name: true, email: true, avatarUrl: true },
+          select: { id: true, name: true, avatarUrl: true, location: true },
         },
       },
     });

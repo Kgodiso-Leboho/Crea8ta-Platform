@@ -13,51 +13,67 @@ export const errorHandler = (err, req, res, next) => {
   err.statusCode = err.statusCode || 500;
   err.message = err.message || 'Internal Server Error';
 
-  // Wrong MongoDB ID error
   if (err.name === 'CastError') {
-    const message = `Resource not found: ${err.path}`;
-    err = new AppError(message, 400);
+    err = new AppError(`Resource not found: ${err.path}`, 400);
   }
 
-  // JWT error
   if (err.name === 'JsonWebTokenError') {
-    const message = 'JSON Web Token is invalid, try again';
-    err = new AppError(message, 400);
+    err = new AppError('Session token is invalid, please sign in again', 401);
   }
 
-  // JWT expired error
   if (err.name === 'TokenExpiredError') {
-    const message = 'JSON Web Token is expired, try again';
-    err = new AppError(message, 400);
+    err = new AppError('Session token has expired, please sign in again', 401);
   }
 
-  // Prisma validation errors
-  if (err.name === 'PrismaClientValidationError') {
-    logger.error(err, 'Validation error');
-    return res.status(400).json({
+  // Prisma database connectivity / credential / tenant errors (e.g. paused Supabase Postgres)
+  if (
+    err.name === 'PrismaClientInitializationError' ||
+    err.code === 'P1000' ||
+    err.code === 'P1001' ||
+    err.code === 'P1002'
+  ) {
+    logger.error(err, 'Database connection failure');
+    return res.status(503).json({
       success: false,
-      error: 'Validation error',
-      message: 'Please provide all required fields',
+      error: 'Database service unavailable. Verify DATABASE_URL and database status.',
     });
   }
 
-  // Prisma unique constraint error
+  if (err.name === 'PrismaClientValidationError') {
+    logger.error(err, 'Prisma validation error');
+    return res.status(400).json({
+      success: false,
+      error: 'Invalid request payload',
+    });
+  }
+
   if (err.code === 'P2002') {
     const field = err.meta?.target?.[0] || 'field';
     return res.status(409).json({
       success: false,
-      error: 'Conflict',
-      message: `A record with this ${field} already exists`,
+      error: `A record with this ${field} already exists`,
     });
   }
 
-  // Log error
+  if (err.code === 'P2025') {
+    return res.status(404).json({
+      success: false,
+      error: 'Requested record was not found',
+    });
+  }
+
   logger.error(err, 'Application error');
+
+  const isProd = process.env.NODE_ENV === 'production';
+  const safeMessage =
+    isProd && err.statusCode >= 500 && !err.isOperational
+      ? 'Internal Server Error'
+      : err.message;
 
   res.status(err.statusCode).json({
     success: false,
-    error: err.message,
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+    error: safeMessage,
+    ...(!isProd && { stack: err.stack }),
   });
 };
 

@@ -4,16 +4,13 @@ import { authMiddleware, creatorOnly } from '../middleware/auth.js';
 
 const router = Router();
 
-// All routes require authentication
-router.use(authMiddleware);
+// Protected creator's own portfolio routes placed BEFORE public /:creatorId
+router.get('/my/items', authMiddleware, creatorOnly, portfolioController.getMyPortfolio);
+router.post('/', authMiddleware, creatorOnly, portfolioController.addPortfolioItem);
+router.put('/:itemId', authMiddleware, creatorOnly, portfolioController.updatePortfolioItem);
+router.delete('/:itemId', authMiddleware, creatorOnly, portfolioController.deletePortfolioItem);
 
-// Get creator's portfolio (public)
+// Public creator portfolio lookup
 router.get('/:creatorId', portfolioController.getCreatorPortfolio);
-
-// Creator's own portfolio routes
-router.get('/my/items', creatorOnly, portfolioController.getMyPortfolio);
-router.post('/', creatorOnly, portfolioController.addPortfolioItem);
-router.put('/:itemId', creatorOnly, portfolioController.updatePortfolioItem);
-router.delete('/:itemId', creatorOnly, portfolioController.deletePortfolioItem);
 
 export default router;

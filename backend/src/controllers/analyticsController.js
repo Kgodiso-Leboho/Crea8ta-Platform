@@ -1,12 +1,12 @@
+import prisma from '../config/database.js';
 import { asyncHandler, AppError } from '../middleware/errorHandler.js';
 import * as analyticsService from '../services/analyticsService.js';
 
-// Get creator analytics
 export const getCreatorAnalytics = asyncHandler(async (req, res) => {
   const { userId } = req.user;
 
-  const user = await db.user.findUnique({ where: { id: userId } });
-  if (user.role !== 'creator') {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user || user.role !== 'creator') {
     throw new AppError('Only creators can access their analytics', 403);
   }
 
@@ -18,12 +18,11 @@ export const getCreatorAnalytics = asyncHandler(async (req, res) => {
   });
 });
 
-// Get brand analytics
 export const getBrandAnalytics = asyncHandler(async (req, res) => {
   const { userId } = req.user;
 
-  const user = await db.user.findUnique({ where: { id: userId } });
-  if (user.role !== 'brand') {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user || user.role !== 'brand') {
     throw new AppError('Only brands can access their analytics', 403);
   }
 
@@ -35,12 +34,11 @@ export const getBrandAnalytics = asyncHandler(async (req, res) => {
   });
 });
 
-// Get campaign performance
 export const getCampaignPerformance = asyncHandler(async (req, res) => {
   const { campaignId } = req.params;
   const { userId } = req.user;
 
-  const campaign = await db.campaign.findUnique({
+  const campaign = await prisma.campaign.findUnique({
     where: { id: campaignId },
   });
 
@@ -56,9 +54,7 @@ export const getCampaignPerformance = asyncHandler(async (req, res) => {
   });
 });
 
-// Get platform statistics (admin only)
 export const getPlatformStatistics = asyncHandler(async (req, res) => {
-  // In production, add admin role check
   const stats = await analyticsService.getPlatformStatistics();
 
   res.json({
@@ -67,11 +63,10 @@ export const getPlatformStatistics = asyncHandler(async (req, res) => {
   });
 });
 
-// Get trending creators
 export const getTrendingCreators = asyncHandler(async (req, res) => {
-  const { limit = 10 } = req.query;
-
-  const creators = await analyticsService.getTrendingCreators(parseInt(limit));
+  const rawLimit = parseInt(String(req.query.limit ?? '10'), 10);
+  const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(50, rawLimit)) : 10;
+  const creators = await analyticsService.getTrendingCreators(limit);
 
   res.json({
     success: true,
@@ -79,11 +74,10 @@ export const getTrendingCreators = asyncHandler(async (req, res) => {
   });
 });
 
-// Get popular campaigns
 export const getPopularCampaigns = asyncHandler(async (req, res) => {
-  const { limit = 10 } = req.query;
-
-  const campaigns = await analyticsService.getPopularCampaigns(parseInt(limit));
+  const rawLimit = parseInt(String(req.query.limit ?? '10'), 10);
+  const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(50, rawLimit)) : 10;
+  const campaigns = await analyticsService.getPopularCampaigns(limit);
 
   res.json({
     success: true,
@@ -91,11 +85,10 @@ export const getPopularCampaigns = asyncHandler(async (req, res) => {
   });
 });
 
-// Get growth metrics
 export const getGrowthMetrics = asyncHandler(async (req, res) => {
-  const { days = 30 } = req.query;
-
-  const metrics = await analyticsService.getGrowthMetrics(parseInt(days));
+  const rawDays = parseInt(String(req.query.days ?? '30'), 10);
+  const days = Number.isFinite(rawDays) ? Math.max(1, Math.min(365, rawDays)) : 30;
+  const metrics = await analyticsService.getGrowthMetrics(days);
 
   res.json({
     success: true,

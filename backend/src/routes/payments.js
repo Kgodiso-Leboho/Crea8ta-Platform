@@ -4,25 +4,19 @@ import { authMiddleware, brandOnly, creatorOnly } from '../middleware/auth.js';
 
 const router = Router();
 
-// Payment webhook (public)
+// Signed webhook endpoint (HMAC verified in controller)
 router.post('/verify', paymentController.verifyPaymentWebhook);
 
 // Protected routes
 router.use(authMiddleware);
 
-// Brand routes
 router.post('/initiate', brandOnly, paymentController.initiatePayment);
-
-// Creator routes
 router.get('/earnings', creatorOnly, paymentController.getCreatorEarnings);
-
-// Brand routes
+router.post('/withdraw', creatorOnly, paymentController.withdrawPendingFunds);
 router.get('/spending', brandOnly, paymentController.getBrandSpending);
-
-// Transaction history (for both creators and brands)
 router.get('/history', paymentController.getTransactionHistory);
 
-// Payment details
+// Dynamic detail route placed last
 router.get('/:paymentId', paymentController.getPaymentDetails);
 
 export default router;

@@ -1,0 +1,6 @@
+{
+  "name": "Cre8ta",
+  "description": "South Africa's creator-brand collaboration platform with campaign marketplace, analytics, ZAR payouts, and AI creator tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

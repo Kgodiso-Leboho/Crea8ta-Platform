@@ -1,0 +1,335 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, MoveHorizontal } from 'lucide-react';
+
+export interface StackedIllustrationCard {
+  id: string;
+  indexLabel: string;
+  timeLabel: string;
+  title: string;
+  subtitle: string;
+  handle: string;
+  format: string;
+  metric: string;
+  description: string;
+  image: string;
+  alt: string;
+}
+
+interface SwipeableIllustrationStackProps {
+  cards: StackedIllustrationCard[];
+  onExploreMarketplace: () => void;
+}
+
+export function SwipeableIllustrationStack({
+  cards,
+  onExploreMarketplace,
+}: SwipeableIllustrationStackProps) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [dragX, setDragX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [exitingDir, setExitingDir] = useState<'left' | 'right' | null>(null);
+
+  const startXRef = useRef<number | null>(null);
+  const pointerIdRef = useRef<number | null>(null);
+  const didDragRef = useRef(false);
+  const swipeTimerRef = useRef<number | null>(null);
+
+  const total = cards.length;
+  const activeCard = cards[activeIndex];
+
+  useEffect(() => {
+    return () => {
+      if (swipeTimerRef.current !== null) {
+        window.clearTimeout(swipeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const triggerSwipe = useCallback(
+    (direction: 'left' | 'right', targetIndex?: number) => {
+      if (exitingDir !== null || total <= 1) return;
+      setExitingDir(direction);
+      setIsDragging(false);
+
+      swipeTimerRef.current = window.setTimeout(() => {
+        setActiveIndex((prev) => {
+          if (typeof targetIndex === 'number') return targetIndex;
+          return direction === 'left' ? (prev + 1) % total : (prev - 1 + total) % total;
+        });
+        setExitingDir(null);
+        setDragX(0);
+      }, 280);
+    },
+    [exitingDir, total]
+  );
+
+  const handleJumpTo = (idx: number) => {
+    if (idx === activeIndex || exitingDir !== null) return;
+    const forwardDist = (idx - activeIndex + total) % total;
+    const backwardDist = (activeIndex - idx + total) % total;
+    triggerSwipe(forwardDist <= backwardDist ? 'left' : 'right', idx);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (exitingDir !== null) return;
+    startXRef.current = e.clientX;
+    pointerIdRef.current = e.pointerId;
+    didDragRef.current = false;
+    setIsDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDragging || startXRef.current === null) return;
+    const delta = e.clientX - startXRef.current;
+    if (Math.abs(delta) > 8) {
+      didDragRef.current = true;
+    }
+    setDragX(delta);
+  };
+
+  const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDragging) return;
+    if (pointerIdRef.current !== null && e.currentTarget.hasPointerCapture(pointerIdRef.current)) {
+      e.currentTarget.releasePointerCapture(pointerIdRef.current);
+    }
+    startXRef.current = null;
+    pointerIdRef.current = null;
+    setIsDragging(false);
+
+    if (dragX <= -72) {
+      triggerSwipe('left');
+    } else if (dragX >= 72) {
+      triggerSwipe('right');
+    } else if (!didDragRef.current) {
+      // Tap on top card swipes forward cleanly
+      triggerSwipe('left');
+    } else {
+      setDragX(0);
+    }
+  };
+
+  const dragProgress = Math.min(Math.abs(dragX) / 140, 1);
+
+  return (
+    <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-14">
+      {/* Left Narrative + Interactive Card Index */}
+      <div className="lg:col-span-5">
+        <p className="font-mono text-xs font-semibold text-[#EA580C] tabular-nums">
+          {activeCard.indexLabel} / 0{total} · {activeCard.timeLabel}
+        </p>
+        <h2 className="mt-2.5 font-display text-3xl font-extrabold tracking-tight text-[#0C0D10] sm:text-4xl">
+          {activeCard.title}
+        </h2>
+        <p className="mt-3.5 text-sm leading-relaxed text-[#525866] sm:text-base">
+          {activeCard.description}
+        </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#525866]">
+          <span className="font-semibold text-[#0C0D10]">{activeCard.handle}</span>
+          <span aria-hidden="true">·</span>
+          <span>{activeCard.format}</span>
+          <span aria-hidden="true">·</span>
+          <span className="font-mono font-semibold text-[#EA580C] tabular-nums">
+            {activeCard.metric}
+          </span>
+        </div>
+
+        {/* Clickable Story Index */}
+        <div className="mt-7 divide-y divide-neutral-200 border-y border-neutral-200">
+          {cards.map((card, idx) => {
+            const isActive = idx === activeIndex;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => handleJumpTo(idx)}
+                className={`flex w-full cursor-pointer items-center justify-between gap-4 py-3 text-left transition-colors duration-150 ${
+                  isActive ? 'text-[#0C0D10]' : 'text-[#525866] hover:text-[#0C0D10]'
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className={`font-mono text-xs font-semibold tabular-nums ${
+                      isActive ? 'text-[#EA580C]' : 'text-[#525866]'
+                    }`}
+                  >
+                    {card.indexLabel}
+                  </span>
+                  <span className={`truncate text-sm ${isActive ? 'font-semibold' : 'font-medium'}`}>
+                    {card.subtitle}
+                  </span>
+                </div>
+                <span className="shrink-0 font-mono text-[11px] text-[#525866] tabular-nums">
+                  {card.timeLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Swipe Controls + Marketplace Action */}
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => triggerSwipe('right')}
+              aria-label="Swipe to previous illustration"
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-neutral-300 bg-white text-[#0C0D10] transition-colors duration-150 hover:border-[#0C0D10] hover:bg-[#0C0D10] hover:text-white"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerSwipe('left')}
+              aria-label="Swipe to next illustration"
+              className="inline-flex h-11 cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-full bg-[#0C0D10] px-5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#EA580C]"
+            >
+              Swipe Next
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onExploreMarketplace}
+            className="cursor-pointer whitespace-nowrap shrink-0 text-xs font-semibold text-[#525866] underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-[#0C0D10] hover:decoration-[#EA580C]"
+          >
+            Browse live briefs
+          </button>
+        </div>
+      </div>
+
+      {/* Right Interactive Stacked Illustration Deck */}
+      <div className="flex flex-col items-center lg:col-span-7">
+        <div
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Swipeable creator illustrations stack"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') triggerSwipe('left');
+            if (e.key === 'ArrowLeft') triggerSwipe('right');
+          }}
+          className="relative mx-auto h-[490px] w-full max-w-[355px] select-none outline-none sm:h-[550px] sm:max-w-[395px]"
+        >
+          {cards.map((card, index) => {
+            const stackPos = (index - activeIndex + total) % total;
+            const isFront = stackPos === 0;
+            const zIndex = total - stackPos;
+
+            let transform = 'translate3d(0px, 30px, 0) scale(0.84) rotate(-1deg)';
+            let opacity = 0.4;
+            let transition =
+              'transform 380ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease-out';
+
+            if (isFront) {
+              if (exitingDir === 'left') {
+                transform = 'translate3d(-440px, 24px, 0) rotate(-16deg) scale(0.94)';
+                opacity = 0;
+                transition =
+                  'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out';
+              } else if (exitingDir === 'right') {
+                transform = 'translate3d(440px, 24px, 0) rotate(16deg) scale(0.94)';
+                opacity = 0;
+                transition =
+                  'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out';
+              } else if (isDragging) {
+                const rot = dragX * 0.045;
+                const yLift = Math.abs(dragX) * 0.04;
+                transform = `translate3d(${dragX}px, ${yLift}px, 0) rotate(${rot}deg) scale(1)`;
+                opacity = 1;
+                transition = 'none';
+              } else {
+                transform = 'translate3d(0px, 0px, 0) rotate(0deg) scale(1)';
+                opacity = 1;
+              }
+            } else if (stackPos === 1) {
+              const p = exitingDir !== null ? 1 : dragProgress;
+              const x = 22 * (1 - p);
+              const y = 12 * (1 - p);
+              const rot = 4.2 * (1 - p);
+              const scale = 0.94 + 0.06 * p;
+              transform = `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg) scale(${scale})`;
+              opacity = 0.96 + 0.04 * p;
+              transition = isDragging
+                ? 'none'
+                : 'transform 380ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease-out';
+            } else if (stackPos === 2) {
+              const p = exitingDir !== null ? 1 : dragProgress;
+              const x = -20 + 42 * p * 0.35;
+              const y = 22 - 10 * p;
+              const rot = -3.8 + 1.8 * p;
+              const scale = 0.89 + 0.05 * p;
+              transform = `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg) scale(${scale})`;
+              opacity = 0.88 + 0.08 * p;
+              transition = isDragging
+                ? 'none'
+                : 'transform 380ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease-out';
+            } else if (stackPos === 3) {
+              transform = 'translate3d(12px, 28px, 0) rotate(2.2deg) scale(0.85)';
+              opacity = 0.72;
+            }
+
+            return (
+              <div
+                key={card.id}
+                onPointerDown={isFront ? handlePointerDown : undefined}
+                onPointerMove={isFront ? handlePointerMove : undefined}
+                onPointerUp={isFront ? finishDrag : undefined}
+                onPointerCancel={isFront ? finishDrag : undefined}
+                onClick={!isFront && stackPos === 1 ? () => triggerSwipe('left') : undefined}
+                style={{
+                  zIndex,
+                  transform,
+                  opacity,
+                  transition,
+                  touchAction: isFront ? 'pan-y' : 'auto',
+                }}
+                className={`absolute inset-0 flex flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-[#F7F7F8] shadow-[0_18px_40px_-20px_rgba(12,13,16,0.22)] will-change-transform ${
+                  isFront
+                    ? isDragging
+                      ? 'cursor-grabbing'
+                      : 'cursor-grab'
+                    : stackPos === 1
+                    ? 'cursor-pointer'
+                    : 'pointer-events-none'
+                }`}
+              >
+                {/* Illustration Artwork */}
+                <div className="relative flex-1 overflow-hidden bg-[#F7F7F8]">
+                  <img
+                    src={card.image}
+                    alt={card.alt}
+                    draggable={false}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover object-center"
+                  />
+                </div>
+
+                {/* Clean Card Caption Bar Below Artwork */}
+                <div className="flex items-center justify-between gap-3 border-t border-neutral-200 bg-white px-5 py-3.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-[#0C0D10]">{card.subtitle}</p>
+                    <p className="truncate text-xs text-[#525866]">
+                      {card.handle} · {card.format}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-mono text-xs font-semibold text-[#EA580C] tabular-nums">
+                    {card.indexLabel}/0{total}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Subtle Swipe Cue Below Deck */}
+        <div className="mt-10 flex items-center gap-2 text-xs text-[#525866]">
+          <MoveHorizontal className="h-3.5 w-3.5 text-[#EA580C]" />
+          <span>Drag card left or right, or tap to swipe through the stack</span>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,63 +1,57 @@
-import { useState, useEffect, type CSSProperties } from "react";
-import { Icon } from "./Icon";
+import { useEffect, useState } from 'react';
 
 interface AvatarProps {
   name?: string;
   src?: string;
-  image?: string;
-  size?: number;
-  ring?: boolean;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  className?: string;
 }
 
-const AVATAR_COLORS = ["#FF6B35", "#10B981", "#3B82F6", "#8B5CF6", "#F59E0B", "#EC4899"];
+const SIZE_CLASSES: Record<NonNullable<AvatarProps['size']>, string> = {
+  sm: 'h-8 w-8 text-xs',
+  md: 'h-10 w-10 text-sm',
+  lg: 'h-12 w-12 text-base',
+  xl: 'h-16 w-16 text-lg',
+};
 
-export const Avatar = ({ name, src, image, size = 40, ring = false }: AvatarProps) => {
-  const [imgError, setImgError] = useState<boolean>(false);
-  const avatarUrl = image || src;
+const PALETTE = [
+  'bg-[#0C0D10] text-white',
+  'bg-[#EA580C] text-white',
+  'bg-[#1E293B] text-white',
+  'bg-[#334155] text-white',
+  'bg-[#475569] text-white',
+];
+
+export function Avatar({ name = 'Creator', src, size = 'md', className = '' }: AvatarProps) {
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    setImgError(false);
-  }, [avatarUrl]);
+    setFailed(false);
+  }, [src]);
 
   const initials = name
-    ?.trim()
+    .trim()
     .split(/\s+/)
-    .map((word) => word[0])
-    .join("")
+    .map((part) => part[0] ?? '')
+    .join('')
     .slice(0, 2)
     .toUpperCase();
 
-  const colorIndex = name ? name.charCodeAt(0) % AVATAR_COLORS.length : 0;
-  const bg = AVATAR_COLORS[colorIndex];
+  const colorIdx = name ? name.charCodeAt(0) % PALETTE.length : 0;
 
-  const baseStyle: CSSProperties = {
-    width: size,
-    height: size,
-    borderRadius: "50%",
-    flexShrink: 0,
-    border: ring ? "3px solid #FF6B35" : "none",
-  };
-
-  if (avatarUrl && !imgError) {
+  if (src && !failed) {
     return (
       <div
-        style={{
-          ...baseStyle,
-          overflow: "hidden",
-          position: "relative",
-          background: "#f0f0f0",
-        }}
+        className={`relative shrink-0 overflow-hidden rounded-full bg-neutral-100 ${SIZE_CLASSES[size]} ${className}`}
       >
         <img
-          src={avatarUrl}
-          alt={name || "User avatar"}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            objectPosition: "center",
-          }}
-          onError={() => setImgError(true)}
+          src={src}
+          alt={name}
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover object-center"
         />
       </div>
     );
@@ -65,19 +59,10 @@ export const Avatar = ({ name, src, image, size = 40, ring = false }: AvatarProp
 
   return (
     <div
-      style={{
-        ...baseStyle,
-        background: bg,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontSize: size * 0.35,
-        fontWeight: 700,
-        color: "white",
-        fontFamily: "var(--font-display)",
-      }}
+      aria-label={name}
+      className={`flex shrink-0 items-center justify-center rounded-full font-display font-bold tracking-tight ${SIZE_CLASSES[size]} ${PALETTE[colorIdx]} ${className}`}
     >
-      {initials || <Icon name="user" size={size * 0.5} />}
+      {initials || 'CR'}
     </div>
   );
-};
+}

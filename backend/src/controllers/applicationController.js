@@ -1,25 +1,21 @@
 import prisma from '../config/database.js';
-import logger from '../config/logger.js';
 import { asyncHandler, AppError } from '../middleware/errorHandler.js';
 import { formatPaginationParams, getPaginationInfo } from '../utils/helpers.js';
 import { sendApplicationNotificationEmail } from '../services/emailService.js';
 
-// Apply to campaign (Creator only)
 export const applyToCampaign = asyncHandler(async (req, res) => {
   const { campaignId } = req.params;
   const { userId } = req.user;
-  const { proposal, proposedRate } = req.validatedData;
+  const { proposal, pitch, proposedRate } = req.validatedData;
 
-  // Verify user is a creator
   const user = await prisma.user.findUnique({
     where: { id: userId },
   });
 
-  if (user.role !== 'creator') {
+  if (!user || user.role !== 'creator') {
     throw new AppError('Only creators can apply to campaigns', 403);
   }
 
-  // Check if campaign exists
   const campaign = await prisma.campaign.findUnique({
     where: { id: campaignId },
     include: { brand: true },
@@ -33,7 +29,6 @@ export const applyToCampaign = asyncHandler(async (req, res) => {
     throw new AppError('Campaign is not accepting applications', 400);
   }
 
-  // Check if already applied
   const existingApplication = await prisma.application.findUnique({
     where: {
       campaignId_creatorId: {
@@ -47,26 +42,24 @@ export const applyToCampaign = asyncHandler(async (req, res) => {
     throw new AppError('You have already applied to this campaign', 409);
   }
 
-  // Create application
   const application = await prisma.application.create({
     data: {
       campaignId,
       creatorId: userId,
-      proposal,
-      proposedRate,
+      proposal: proposal ?? pitch ?? 'Excited to collaborate on this campaign.',
+      proposedRate: proposedRate ?? campaign.budget,
     },
     include: {
-      creator: { select: { name: true, email: true } },
-      campaign: { select: { title: true } },
+      creator: { select: { id: true, name: true, avatarUrl: true, creatorProfile: true } },
+      campaign: { select: { id: true, title: true, budget: true, platform: true } },
     },
   });
 
-  // Send notification email to brand
-  await sendApplicationNotificationEmail(
-    campaign.brand.email,
-    campaign.title,
-    user.name
-  );
+  if (campaign.brand?.email) {
+    sendApplicationNotificationEmail(campaign.brand.email, campaign.title, user.name).catch(
+      () => undefined
+    );
+  }
 
   res.status(201).json({
     success: true,
@@ -75,14 +68,12 @@ export const applyToCampaign = asyncHandler(async (req, res) => {
   });
 });
 
-// Get campaign applications (Brand only)
 export const getCampaignApplications = asyncHandler(async (req, res) => {
   const { campaignId } = req.params;
   const { userId } = req.user;
   const { page, limit, status } = req.query;
   const { skip, take } = formatPaginationParams(page, limit);
 
-  // Verify campaign ownership
   const campaign = await prisma.campaign.findUnique({
     where: { id: campaignId },
   });
@@ -93,7 +84,7 @@ export const getCampaignApplications = asyncHandler(async (req, res) => {
 
   const where = {
     campaignId,
-    ...(status && { status }),
+    ...(status && { status: String(status) }),
   };
 
   const [applications, total] = await Promise.all([
@@ -101,7 +92,7 @@ export const getCampaignApplications = asyncHandler(async (req, res) => {
       where,
       include: {
         creator: {
-          select: { id: true, name: true, avatarUrl: true, email: true },
+          select: { id: true, name: true, avatarUrl: true, creatorProfile: true },
         },
         campaign: { select: { title: true } },
       },
@@ -121,11 +112,11 @@ export const getCampaignApplications = asyncHandler(async (req, res) => {
   });
 });
 
-// Update application status
 export const updateApplicationStatus = asyncHandler(async (req, res) => {
   const { applicationId } = req.params;
   const { userId } = req.user;
-  const { status, feedback } = req.body;
+  const { status: rawStatus, feedback } = req.validatedData;
+  const normalizedStatus = rawStatus === 'declined' ? 'rejected' : rawStatus;
 
   const application = await prisma.application.findUnique({
     where: { id: applicationId },
@@ -143,24 +134,23 @@ export const updateApplicationStatus = asyncHandler(async (req, res) => {
   const updated = await prisma.application.update({
     where: { id: applicationId },
     data: {
-      status,
-      feedback,
+      status: normalizedStatus,
+      ...(feedback !== undefined && { feedback }),
       reviewedAt: new Date(),
     },
     include: {
-      creator: { select: { name: true, email: true } },
-      campaign: { select: { title: true } },
+      creator: { select: { id: true, name: true, avatarUrl: true } },
+      campaign: { select: { id: true, title: true } },
     },
   });
 
   res.json({
     success: true,
-    message: `Application ${status}`,
+    message: `Application ${normalizedStatus}`,
     data: { application: updated },
   });
 });
 
-// Get creator's applications
 export const getCreatorApplications = asyncHandler(async (req, res) => {
   const { userId } = req.user;
   const { page, limit, status } = req.query;
@@ -168,7 +158,7 @@ export const getCreatorApplications = asyncHandler(async (req, res) => {
 
   const where = {
     creatorId: userId,
-    ...(status && { status }),
+    ...(status && { status: String(status) }),
   };
 
   const [applications, total] = await Promise.all([
@@ -195,7 +185,6 @@ export const getCreatorApplications = asyncHandler(async (req, res) => {
   });
 });
 
-// Get application details
 export const getApplicationDetails = asyncHandler(async (req, res) => {
   const { applicationId } = req.params;
   const { userId } = req.user;
@@ -203,7 +192,7 @@ export const getApplicationDetails = asyncHandler(async (req, res) => {
   const application = await prisma.application.findUnique({
     where: { id: applicationId },
     include: {
-      creator: { select: { id: true, name: true, avatarUrl: true, email: true } },
+      creator: { select: { id: true, name: true, avatarUrl: true } },
       campaign: true,
     },
   });
@@ -212,7 +201,6 @@ export const getApplicationDetails = asyncHandler(async (req, res) => {
     throw new AppError('Application not found', 404);
   }
 
-  // Verify user is either the creator or the brand owner
   if (application.creatorId !== userId && application.campaign.brandId !== userId) {
     throw new AppError('Unauthorized', 403);
   }
@@ -223,7 +211,6 @@ export const getApplicationDetails = asyncHandler(async (req, res) => {
   });
 });
 
-// Withdraw application (Creator only)
 export const withdrawApplication = asyncHandler(async (req, res) => {
   const { applicationId } = req.params;
   const { userId } = req.user;

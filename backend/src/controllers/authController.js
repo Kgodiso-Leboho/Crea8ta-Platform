@@ -1,15 +1,21 @@
 import prisma from '../config/database.js';
-import logger from '../config/logger.js';
-import { generateTokens } from '../config/auth.js';
-import { hashPassword, comparePassword, generateVerificationToken, generateResetToken, sanitizeUser } from '../utils/helpers.js';
+import { generateTokens, verifyRefreshToken } from '../config/auth.js';
+import {
+  hashPassword,
+  comparePassword,
+  generateVerificationToken,
+  generateResetToken,
+  sanitizeUser,
+} from '../utils/helpers.js';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../services/emailService.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 
 export const register = asyncHandler(async (req, res) => {
-  const { email, password, name, role } = req.validatedData;
+  const { email, password, name, role, companyName } = req.validatedData;
+  const normalizedEmail = email.trim().toLowerCase();
 
   const existingUser = await prisma.user.findUnique({
-    where: { email },
+    where: { email: normalizedEmail },
   });
 
   if (existingUser) {
@@ -21,7 +27,7 @@ export const register = asyncHandler(async (req, res) => {
 
   const user = await prisma.user.create({
     data: {
-      email,
+      email: normalizedEmail,
       passwordHash,
       name,
       role,
@@ -34,15 +40,19 @@ export const register = asyncHandler(async (req, res) => {
       ...(role === 'brand' && {
         brandProfile: {
           create: {
-            companyName: name, // Default to user name
+            companyName: companyName || name,
           },
         },
       }),
     },
+    include: {
+      creatorProfile: true,
+      brandProfile: true,
+    },
   });
 
   if (process.env.ENABLE_EMAIL_VERIFICATION === 'true') {
-    await sendVerificationEmail(email, verificationToken);
+    await sendVerificationEmail(normalizedEmail, verificationToken);
   }
 
   const { accessToken, refreshToken } = generateTokens(user.id, user.role);
@@ -60,9 +70,14 @@ export const register = asyncHandler(async (req, res) => {
 
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.validatedData;
+  const normalizedEmail = email.trim().toLowerCase();
 
   const user = await prisma.user.findUnique({
-    where: { email },
+    where: { email: normalizedEmail },
+    include: {
+      creatorProfile: true,
+      brandProfile: true,
+    },
   });
 
   if (!user) {
@@ -70,7 +85,6 @@ export const login = asyncHandler(async (req, res) => {
   }
 
   const passwordMatch = await comparePassword(password, user.passwordHash);
-
   if (!passwordMatch) {
     throw new AppError('Invalid email or password', 401);
   }
@@ -89,23 +103,25 @@ export const login = asyncHandler(async (req, res) => {
 });
 
 export const refreshToken = asyncHandler(async (req, res) => {
-  const { refreshToken } = req.body;
-
-  if (!refreshToken) {
+  const token = req.body?.refreshToken;
+  if (!token || typeof token !== 'string') {
     throw new AppError('Refresh token required', 400);
   }
 
-  const { userId, role } = req.user;
+  const decoded = verifyRefreshToken(token);
+  if (!decoded || !decoded.userId) {
+    throw new AppError('Invalid or expired refresh token', 401);
+  }
 
   const user = await prisma.user.findUnique({
-    where: { id: userId },
+    where: { id: decoded.userId },
   });
 
   if (!user) {
     throw new AppError('User not found', 404);
   }
 
-  const tokens = generateTokens(userId, role);
+  const tokens = generateTokens(user.id, user.role);
 
   res.json({
     success: true,
@@ -141,10 +157,10 @@ export const verifyEmail = asyncHandler(async (req, res) => {
 });
 
 export const forgotPassword = asyncHandler(async (req, res) => {
-  const { email } = req.validatedData;
+  const normalizedEmail = req.validatedData.email.trim().toLowerCase();
 
   const user = await prisma.user.findUnique({
-    where: { email },
+    where: { email: normalizedEmail },
   });
 
   if (!user) {
@@ -155,7 +171,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   }
 
   const resetToken = generateResetToken();
-  const resetTokenExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+  const resetTokenExpires = new Date(Date.now() + 60 * 60 * 1000);
 
   await prisma.user.update({
     where: { id: user.id },
@@ -165,18 +181,18 @@ export const forgotPassword = asyncHandler(async (req, res) => {
     },
   });
 
-  await sendPasswordResetEmail(email, resetToken);
+  await sendPasswordResetEmail(normalizedEmail, resetToken);
 
   res.json({
     success: true,
-    message: 'Password reset link sent to your email',
+    message: 'If an account exists with this email, a reset link has been sent',
   });
 });
 
 export const resetPassword = asyncHandler(async (req, res) => {
   const { token, password } = req.body;
 
-  if (!token) {
+  if (!token || typeof token !== 'string') {
     throw new AppError('Reset token required', 400);
   }
 
@@ -188,7 +204,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
     throw new AppError('Invalid reset token', 400);
   }
 
-  if (user.resetTokenExpires < new Date()) {
+  if (!user.resetTokenExpires || user.resetTokenExpires < new Date()) {
     throw new AppError('Reset token has expired', 400);
   }
 
