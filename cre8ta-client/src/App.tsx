@@ -26,7 +26,7 @@ function PageSkeleton() {
 }
 
 function Cre8taShell() {
-  const { user, enterDemoWorkspace } = useCre8ta();
+  const { user, enterDemoWorkspace, isLiveBackend } = useCre8ta();
   const [page, setPage] = useState<RoutePage>('landing');
   const [creatorSection, setCreatorSection] = useState<CreatorSection>('overview');
   const [brandSection, setBrandSection] = useState<BrandSection>('brand-overview');
@@ -34,10 +34,13 @@ function Cre8taShell() {
 
   const navigate = useCallback(
     (nextPage: RoutePage) => {
-      if (nextPage === 'creator-dashboard' && !user) {
-        enterDemoWorkspace('creator');
-      } else if (nextPage === 'brand-dashboard' && !user) {
-        enterDemoWorkspace('brand');
+      if ((nextPage === 'creator-dashboard' || nextPage === 'brand-dashboard') && !user) {
+        if (isLiveBackend) {
+          setPage('login');
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          return;
+        }
+        enterDemoWorkspace(nextPage === 'brand-dashboard' ? 'brand' : 'creator');
       }
 
       setPage(nextPage);
@@ -46,7 +49,7 @@ function Cre8taShell() {
       if (nextPage !== 'creator-profile') setSelectedCreatorId(undefined);
       window.scrollTo({ top: 0, behavior: 'instant' });
     },
-    [user, enterDemoWorkspace]
+    [user, enterDemoWorkspace, isLiveBackend]
   );
 
   const openCreatorProfile = useCallback((creatorId: string) => {

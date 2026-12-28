@@ -53,7 +53,14 @@ interface ApiFetchOptions extends Omit<RequestInit, 'body'> {
   skipAuth?: boolean;
 }
 
-export async function apiFetch<T = unknown>(
+function unwrapEnvelope<T>(payload: Record<string, unknown>): T {
+  if (payload && typeof payload.data === 'object' && payload.data !== null) {
+    return payload.data as T;
+  }
+  return payload as T;
+}
+
+export async function apiFetch<T = Record<string, unknown>>(
   path: string,
   options: ApiFetchOptions = {}
 ): Promise<T> {
@@ -96,29 +103,53 @@ export async function apiFetch<T = unknown>(
   return payload as T;
 }
 
-export interface AuthResponse {
+export interface RemoteUserRecord {
+  id: string;
+  name: string;
+  email?: string;
+  role: string;
+  bio?: string | null;
+  location?: string | null;
+  avatar?: string | null;
+  avatarUrl?: string | null;
+  verified?: boolean;
+  emailVerified?: boolean | string | null;
+  creatorProfile?: {
+    handle?: string | null;
+    niches?: string[];
+    followers?: number;
+    engagementRate?: number;
+    engagement?: number;
+    avgRate?: number;
+    monthlyViews?: number;
+    completedCampaigns?: number;
+    matchScore?: number;
+    socialLinks?: SocialLinks | null;
+  } | null;
+  brandProfile?: {
+    companyName?: string | null;
+    industry?: string | null;
+    website?: string | null;
+    totalSpend?: number;
+    avgEngagement?: number;
+  } | null;
+}
+
+export interface AuthPayload {
   accessToken?: string;
   refreshToken?: string;
   token?: string;
-  user?: {
-    id: string;
-    name: string;
-    email: string;
-    role: string;
-    bio?: string | null;
-    location?: string | null;
-    avatar?: string | null;
-    emailVerified?: boolean;
-  };
+  user?: RemoteUserRecord;
 }
 
 export const authApi = {
-  async login(email: string, password: string): Promise<AuthResponse> {
-    const data = await apiFetch<AuthResponse>('/auth/login', {
+  async login(email: string, password: string): Promise<AuthPayload> {
+    const raw = await apiFetch<Record<string, unknown>>('/auth/login', {
       method: 'POST',
       body: { email, password },
       skipAuth: true,
     });
+    const data = unwrapEnvelope<AuthPayload>(raw);
     const token = data.accessToken ?? data.token ?? null;
     if (token) setAuthTokens(token, data.refreshToken ?? null);
     return data;
@@ -130,12 +161,13 @@ export const authApi = {
     password: string;
     role: UserRole;
     companyName?: string;
-  }): Promise<AuthResponse> {
-    const data = await apiFetch<AuthResponse>('/auth/register', {
+  }): Promise<AuthPayload> {
+    const raw = await apiFetch<Record<string, unknown>>('/auth/register', {
       method: 'POST',
       body: input,
       skipAuth: true,
     });
+    const data = unwrapEnvelope<AuthPayload>(raw);
     const token = data.accessToken ?? data.token ?? null;
     if (token) setAuthTokens(token, data.refreshToken ?? null);
     return data;
@@ -161,48 +193,73 @@ export const authApi = {
 };
 
 export const usersApi = {
-  listCreators(params?: { search?: string; category?: string }) {
-    const qs = new URLSearchParams();
-    if (params?.search) qs.set('search', params.search);
-    if (params?.category) qs.set('category', params.category);
-    const suffix = qs.toString() ? `?${qs.toString()}` : '';
-    return apiFetch<{ creators?: Record<string, unknown>[] }>(`/users/creators${suffix}`, {
-      skipAuth: true,
-    });
+  async getCurrentProfile(): Promise<{ user?: RemoteUserRecord }> {
+    const raw = await apiFetch<Record<string, unknown>>('/users/profile');
+    return unwrapEnvelope<{ user?: RemoteUserRecord }>(raw);
   },
 
-  updateProfile(input: {
-    name: string;
-    bio: string;
-    location: string;
-    website?: string;
-    companyName?: string;
-    niches?: CampaignCategory[];
-    socialLinks?: SocialLinks;
-  }) {
-    return apiFetch<{ user?: Record<string, unknown> }>('/users/profile', {
+  async listCreators(params?: { search?: string; category?: string }): Promise<{
+    creators?: RemoteUserRecord[];
+  }> {
+    const qs = new URLSearchParams();
+    if (params?.search) qs.set('search', params.search);
+    if (params?.category) qs.set('niche', params.category);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const raw = await apiFetch<Record<string, unknown>>(`/users/creators${suffix}`, {
+      skipAuth: true,
+    });
+    return unwrapEnvelope<{ creators?: RemoteUserRecord[] }>(raw);
+  },
+
+  async updateProfile(input: { name: string; bio: string; location: string }) {
+    const raw = await apiFetch<Record<string, unknown>>('/users/profile', {
       method: 'PUT',
       body: {
         name: input.name,
         bio: input.bio,
         location: input.location,
-        website: input.website,
-        companyName: input.companyName,
-        categories: input.niches,
+      },
+    });
+    return unwrapEnvelope<{ user?: RemoteUserRecord }>(raw);
+  },
+
+  async updateCreatorProfile(input: { niches?: CampaignCategory[]; socialLinks?: SocialLinks }) {
+    const raw = await apiFetch<Record<string, unknown>>('/users/creator-profile', {
+      method: 'PUT',
+      body: {
+        niches: input.niches,
         socialLinks: input.socialLinks,
       },
     });
+    return unwrapEnvelope<Record<string, unknown>>(raw);
+  },
+
+  async updateBrandProfile(input: { companyName?: string; website?: string }) {
+    const raw = await apiFetch<Record<string, unknown>>('/users/brand-profile', {
+      method: 'PUT',
+      body: {
+        companyName: input.companyName,
+        website: input.website || undefined,
+      },
+    });
+    return unwrapEnvelope<Record<string, unknown>>(raw);
   },
 };
 
 export const campaignsApi = {
-  list() {
-    return apiFetch<{ campaigns?: Record<string, unknown>[] }>('/campaigns', {
+  async list(): Promise<{ campaigns?: Record<string, unknown>[] }> {
+    const raw = await apiFetch<Record<string, unknown>>('/campaigns', {
       skipAuth: true,
     });
+    return unwrapEnvelope<{ campaigns?: Record<string, unknown>[] }>(raw);
   },
 
-  create(input: {
+  async myCampaigns(): Promise<{ campaigns?: Record<string, unknown>[] }> {
+    const raw = await apiFetch<Record<string, unknown>>('/campaigns/brand/my-campaigns');
+    return unwrapEnvelope<{ campaigns?: Record<string, unknown>[] }>(raw);
+  },
+
+  async create(input: {
     title: string;
     description: string;
     budget: number;
@@ -212,11 +269,12 @@ export const campaignsApi = {
     deadline: string;
     requirements: string[];
     status?: 'active' | 'draft';
-  }) {
-    return apiFetch<{ campaign?: { id: string } }>('/campaigns', {
+  }): Promise<{ campaign?: Record<string, unknown> }> {
+    const raw = await apiFetch<Record<string, unknown>>('/campaigns', {
       method: 'POST',
       body: input,
     });
+    return unwrapEnvelope<{ campaign?: Record<string, unknown> }>(raw);
   },
 
   publish(campaignId: string) {
@@ -239,14 +297,24 @@ export const campaignsApi = {
 };
 
 export const applicationsApi = {
-  apply(campaignId: string, proposal: string, proposedRate?: number) {
-    return apiFetch<{ application?: { id: string } }>(
+  async apply(
+    campaignId: string,
+    proposal: string,
+    proposedRate?: number
+  ): Promise<{ application?: Record<string, unknown> }> {
+    const raw = await apiFetch<Record<string, unknown>>(
       `/applications/${encodeURIComponent(campaignId)}/apply`,
       {
         method: 'POST',
         body: { proposal, proposedRate },
       }
     );
+    return unwrapEnvelope<{ application?: Record<string, unknown> }>(raw);
+  },
+
+  async myApplications(): Promise<{ applications?: Record<string, unknown>[] }> {
+    const raw = await apiFetch<Record<string, unknown>>('/applications/creator/my-applications');
+    return unwrapEnvelope<{ applications?: Record<string, unknown>[] }>(raw);
   },
 
   updateStatus(applicationId: string, status: ApplicationStatus) {
@@ -258,27 +326,54 @@ export const applicationsApi = {
 };
 
 export const paymentsApi = {
-  getEarnings() {
-    return apiFetch('/payments/earnings');
+  async getEarnings(): Promise<{
+    total?: number;
+    summary?: { totalEarned?: number; paid?: number; pending?: number };
+    transactions?: Record<string, unknown>[];
+  }> {
+    const raw = await apiFetch<Record<string, unknown>>('/payments/earnings');
+    return unwrapEnvelope<{
+      total?: number;
+      summary?: { totalEarned?: number; paid?: number; pending?: number };
+      transactions?: Record<string, unknown>[];
+    }>(raw);
   },
 
-  withdraw() {
-    return apiFetch<{ amount?: number; count?: number }>('/payments/withdraw', {
+  async withdraw(): Promise<{ settledAmount?: number; settledCount?: number }> {
+    const raw = await apiFetch<Record<string, unknown>>('/payments/withdraw', {
       method: 'POST',
     });
+    return unwrapEnvelope<{ settledAmount?: number; settledCount?: number }>(raw);
+  },
+};
+
+export const analyticsApi = {
+  async getCreatorDashboard(): Promise<{ analytics?: Record<string, number> }> {
+    const raw = await apiFetch<Record<string, unknown>>('/analytics/creator/dashboard');
+    return unwrapEnvelope<{ analytics?: Record<string, number> }>(raw);
+  },
+
+  async getBrandDashboard(): Promise<{ analytics?: Record<string, number> }> {
+    const raw = await apiFetch<Record<string, unknown>>('/analytics/brand/dashboard');
+    return unwrapEnvelope<{ analytics?: Record<string, number> }>(raw);
   },
 };
 
 export const aiApi = {
-  generate(input: {
+  async generate(input: {
     toolType: AIToolType;
     prompt: string;
     platform: SocialPlatform;
     tone: string;
-  }) {
-    return apiFetch<{ result: string; model?: string }>('/ai/generate', {
+  }): Promise<{ result: string; model?: string }> {
+    const raw = await apiFetch<Record<string, unknown>>('/ai/generate', {
       method: 'POST',
       body: input,
     });
+    const unwrapped = unwrapEnvelope<{ result?: string; model?: string }>(raw);
+    return {
+      result: unwrapped.result ?? (typeof raw.result === 'string' ? raw.result : ''),
+      model: unwrapped.model ?? (typeof raw.model === 'string' ? raw.model : undefined),
+    };
   },
 };

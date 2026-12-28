@@ -28,7 +28,8 @@ export default function BrandDashboard({
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
-  const activeCampaigns = campaigns.filter((c) => c.status === 'active');
+  const myCampaigns = user ? campaigns.filter((c) => c.brandId === user.id) : campaigns;
+  const activeCampaigns = myCampaigns.filter((c) => c.status === 'active');
   const totalBudgetCommitted = activeCampaigns.reduce((sum, c) => sum + c.budget, 0);
   const topMatches = [...creators]
     .sort((a, b) => (b.creatorProfile?.engagement ?? 0) - (a.creatorProfile?.engagement ?? 0))
@@ -95,7 +96,7 @@ export default function BrandDashboard({
                   {activeCampaigns.length}
                 </div>
                 <div className="mt-1 text-xs text-[#525866]">
-                  {campaigns.filter((c) => c.status === 'draft').length} in draft
+                  {myCampaigns.filter((c) => c.status === 'draft').length} in draft
                 </div>
               </div>
 
@@ -120,10 +121,10 @@ export default function BrandDashboard({
               <div className="rounded-xl border border-neutral-200 bg-white p-5">
                 <div className="text-xs font-medium text-[#525866]">Avg. Creator Engagement</div>
                 <div className="mt-2 font-mono text-2xl font-semibold text-[#0C0D10] tabular-nums">
-                  {user?.brandProfile?.avgEngagement || 6.7}%
+                  {user?.brandProfile?.avgEngagement ?? 0}%
                 </div>
-                <div className="mt-1 font-mono text-xs text-emerald-700 tabular-nums">
-                  +1.4% above SA median
+                <div className="mt-1 font-mono text-xs text-[#525866] tabular-nums">
+                  Across active collaborations
                 </div>
               </div>
             </div>
@@ -193,41 +194,47 @@ export default function BrandDashboard({
                   </button>
                 </div>
 
-                <div className="mt-4 divide-y divide-neutral-200">
-                  {topMatches.map((creator) => {
-                    const p = creator.creatorProfile;
-                    return (
-                      <div
-                        key={creator.id}
-                        className="flex items-center justify-between gap-3 py-3.5"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <Avatar name={creator.name} src={creator.avatar} size="sm" />
-                          <div className="min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => onViewCreator(creator.id)}
-                              className="cursor-pointer truncate text-left text-sm font-semibold text-[#0C0D10] hover:text-[#EA580C]"
-                            >
-                              {creator.name}
-                            </button>
-                            <p className="truncate text-xs text-[#525866]">
-                              {p?.niches[0] ?? 'Creator'} · {creator.location.split(',')[0]}
-                            </p>
+                {topMatches.length === 0 ? (
+                  <div className="py-10 text-center text-sm text-[#525866]">
+                    No registered creators found yet.
+                  </div>
+                ) : (
+                  <div className="mt-4 divide-y divide-neutral-200">
+                    {topMatches.map((creator) => {
+                      const p = creator.creatorProfile;
+                      return (
+                        <div
+                          key={creator.id}
+                          className="flex items-center justify-between gap-3 py-3.5"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <Avatar name={creator.name} src={creator.avatar} size="sm" />
+                            <div className="min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => onViewCreator(creator.id)}
+                                className="cursor-pointer truncate text-left text-sm font-semibold text-[#0C0D10] hover:text-[#EA580C]"
+                              >
+                                {creator.name}
+                              </button>
+                              <p className="truncate text-xs text-[#525866]">
+                                {p?.niches[0] ?? 'Creator'} · {creator.location.split(',')[0]}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="shrink-0 text-right font-mono text-xs tabular-nums">
+                            <div className="font-semibold text-[#0C0D10]">
+                              {p?.engagement ?? 0}% eng
+                            </div>
+                            <div className="text-[#525866]">
+                              R{((p?.avgRate ?? 0) / 1000).toFixed(1)}K
+                            </div>
                           </div>
                         </div>
-                        <div className="shrink-0 text-right font-mono text-xs tabular-nums">
-                          <div className="font-semibold text-[#0C0D10]">
-                            {p?.engagement ?? 0}% eng
-                          </div>
-                          <div className="text-[#525866]">
-                            R{((p?.avgRate ?? 0) / 1000).toFixed(1)}K
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           </div>

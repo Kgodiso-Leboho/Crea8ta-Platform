@@ -246,33 +246,39 @@ export default function CreatorDashboard({
                 </button>
               </div>
 
-              <div className="mt-4 divide-y divide-neutral-200">
-                {openBriefs.map((brief) => (
-                  <div
-                    key={brief.id}
-                    className="flex flex-col justify-between gap-2 py-3.5 sm:flex-row sm:items-center"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-[#0C0D10]">{brief.title}</p>
-                      <p className="text-xs text-[#525866]">
-                        {brief.brandName} · {brief.category} · {brief.platform}
-                      </p>
+              {openBriefs.length === 0 ? (
+                <p className="mt-4 text-sm text-[#525866]">
+                  No active brand briefs yet. Check back soon or explore the marketplace.
+                </p>
+              ) : (
+                <div className="mt-4 divide-y divide-neutral-200">
+                  {openBriefs.map((brief) => (
+                    <div
+                      key={brief.id}
+                      className="flex flex-col justify-between gap-2 py-3.5 sm:flex-row sm:items-center"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-[#0C0D10]">{brief.title}</p>
+                        <p className="text-xs text-[#525866]">
+                          {brief.brandName} · {brief.category} · {brief.platform}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <span className="font-mono text-sm font-semibold text-[#0C0D10] tabular-nums">
+                          R{brief.budget.toLocaleString()}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onSection('marketplace')}
+                          className="cursor-pointer text-xs font-semibold text-[#0C0D10] underline decoration-neutral-300 underline-offset-4 hover:decoration-[#EA580C]"
+                        >
+                          Review
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-4">
-                      <span className="font-mono text-sm font-semibold text-[#0C0D10] tabular-nums">
-                        R{brief.budget.toLocaleString()}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onSection('marketplace')}
-                        className="cursor-pointer text-xs font-semibold text-[#0C0D10] underline decoration-neutral-300 underline-offset-4 hover:decoration-[#EA580C]"
-                      >
-                        Review
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         );

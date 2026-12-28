@@ -61,7 +61,7 @@ export function WorkspaceShell<T extends string>({
   headerAction,
   children,
 }: WorkspaceShellProps<T>) {
-  const { user, switchRole, logout } = useCre8ta();
+  const { user, switchRole, logout, isLiveBackend } = useCre8ta();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const items = (role === 'brand' ? BRAND_NAV : CREATOR_NAV) as NavItem<T>[];
@@ -127,16 +127,18 @@ export function WorkspaceShell<T extends string>({
       </div>
 
       <div className="border-t border-neutral-200 p-3">
-        <button
-          type="button"
-          onClick={handleRoleToggle}
-          className="mb-3 flex w-full cursor-pointer items-center justify-between rounded-lg border border-neutral-200 bg-[#F7F7F8] px-3 py-2 text-xs font-semibold text-[#0C0D10] transition-colors hover:border-neutral-300"
-        >
-          <span className="truncate">
-            Switch to {role === 'brand' ? 'Creator' : 'Brand'}
-          </span>
-          <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-[#525866]" />
-        </button>
+        {!isLiveBackend && (
+          <button
+            type="button"
+            onClick={handleRoleToggle}
+            className="mb-3 flex w-full cursor-pointer items-center justify-between rounded-lg border border-neutral-200 bg-[#F7F7F8] px-3 py-2 text-xs font-semibold text-[#0C0D10] transition-colors hover:border-neutral-300"
+          >
+            <span className="truncate">
+              Switch to {role === 'brand' ? 'Creator' : 'Brand'}
+            </span>
+            <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-[#525866]" />
+          </button>
+        )}
 
         <div className="flex items-center gap-3 px-2 py-1.5">
           <Avatar

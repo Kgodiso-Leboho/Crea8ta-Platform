@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, X } from 'lucide-react';
 import { useCre8ta } from '../context/Cre8taContext';
-import { ASSETS, LANDING_TESTIMONIALS } from '../data/seedData';
+import { ASSETS, LANDING_TESTIMONIALS, SEED_CAMPAIGNS } from '../data/seedData';
 import type { RoutePage } from '../types/cre8ta';
 import { Avatar } from './ui/Avatar';
 import {
@@ -184,15 +184,15 @@ const FORMAT_CAPTIONS = {
 } as const;
 
 export default function LandingPage({ onNavigate }: LandingPageProps) {
-  const { enterDemoWorkspace, campaigns } = useCre8ta();
+  const { user, enterDemoWorkspace, campaigns, isLiveBackend } = useCre8ta();
   const [selectedReel, setSelectedReel] = useState<CreatorReelItem | null>(null);
   const [selectedBriefIds, setSelectedBriefIds] = useState<string[]>(['camp-1', 'camp-3']);
   const [captionMode, setCaptionMode] = useState<keyof typeof FORMAT_CAPTIONS>('grwm');
 
-  const activeBriefs = useMemo(
-    () => campaigns.filter((c) => c.status === 'active').slice(0, 3),
-    [campaigns]
-  );
+  const activeBriefs = useMemo(() => {
+    const liveActive = campaigns.filter((c) => c.status === 'active').slice(0, 3);
+    return liveActive.length > 0 ? liveActive : SEED_CAMPAIGNS.slice(0, 3);
+  }, [campaigns]);
 
   const selectedBriefTotal = useMemo(
     () =>
@@ -209,11 +209,19 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
   };
 
   const openCreatorDemo = () => {
+    if (isLiveBackend) {
+      onNavigate(user ? (user.role === 'brand' ? 'brand-dashboard' : 'creator-dashboard') : 'register');
+      return;
+    }
     enterDemoWorkspace('creator');
     onNavigate('creator-dashboard');
   };
 
   const openBrandDemo = () => {
+    if (isLiveBackend) {
+      onNavigate(user ? (user.role === 'brand' ? 'brand-dashboard' : 'creator-dashboard') : 'register');
+      return;
+    }
     enterDemoWorkspace('brand');
     onNavigate('brand-dashboard');
   };

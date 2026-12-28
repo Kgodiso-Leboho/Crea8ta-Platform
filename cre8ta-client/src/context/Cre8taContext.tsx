@@ -23,6 +23,7 @@ import {
   isRemoteApiConfigured,
   paymentsApi,
   usersApi,
+  type RemoteUserRecord,
 } from '../lib/apiClient';
 import type {
   ActivityItem,
@@ -71,6 +72,8 @@ interface CreateCampaignInput {
   status?: 'active' | 'draft';
 }
 
+export type AuthResult = { ok: true; user: User } | { ok: false; error: string };
+
 interface Cre8taContextValue {
   user: User | null;
   creators: User[];
@@ -79,8 +82,9 @@ interface Cre8taContextValue {
   transactions: Transaction[];
   activity: ActivityItem[];
   invitedCreatorIds: string[];
-  login: (email: string, password: string, preferredRole?: UserRole) => User;
-  register: (name: string, email: string, role: UserRole, password?: string) => User;
+  isLiveBackend: boolean;
+  login: (email: string, password: string, preferredRole?: UserRole) => Promise<AuthResult>;
+  register: (name: string, email: string, role: UserRole, password: string) => Promise<AuthResult>;
   enterDemoWorkspace: (role: UserRole) => User;
   switchRole: (role: UserRole) => User;
   logout: () => void;
@@ -95,35 +99,6 @@ interface Cre8taContextValue {
   withdrawPendingFunds: () => { amount: number; count: number };
 }
 
-function loadInitialState(): PersistedState {
-  const defaults: PersistedState = {
-    currentUser: null,
-    creators: SEED_CREATORS,
-    campaigns: SEED_CAMPAIGNS,
-    applications: SEED_APPLICATIONS,
-    transactions: SEED_TRANSACTIONS,
-    activity: SEED_ACTIVITY,
-    invitedCreatorIds: [],
-  };
-
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<PersistedState>;
-    return {
-      currentUser: parsed.currentUser ?? null,
-      creators: Array.isArray(parsed.creators) && parsed.creators.length > 0 ? parsed.creators : defaults.creators,
-      campaigns: Array.isArray(parsed.campaigns) && parsed.campaigns.length > 0 ? parsed.campaigns : defaults.campaigns,
-      applications: Array.isArray(parsed.applications) ? parsed.applications : defaults.applications,
-      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : defaults.transactions,
-      activity: Array.isArray(parsed.activity) ? parsed.activity : defaults.activity,
-      invitedCreatorIds: Array.isArray(parsed.invitedCreatorIds) ? parsed.invitedCreatorIds : [],
-    };
-  } catch {
-    return defaults;
-  }
-}
-
 const VALID_CATEGORIES = new Set<CampaignCategory>([
   'Fashion',
   'Tech',
@@ -135,17 +110,85 @@ const VALID_CATEGORIES = new Set<CampaignCategory>([
 
 const VALID_PLATFORMS = new Set<SocialPlatform>(['Instagram', 'TikTok', 'YouTube', 'X']);
 
-function mapRemoteCampaign(raw: Record<string, unknown>): Campaign | null {
-  if (typeof raw.id !== 'string' || typeof raw.title !== 'string') return null;
-  const rawCategory = String(raw.category ?? 'Lifestyle') as CampaignCategory;
-  const rawPlatform = String(raw.platform ?? 'Instagram') as SocialPlatform;
-  const rawStatus = String(raw.status ?? 'active');
-  const status = rawStatus === 'draft' || rawStatus === 'closed' ? rawStatus : 'active';
-  const brandObj = raw.brand as { name?: string; brandProfile?: { companyName?: string } } | undefined;
+function normalizeCategory(value: unknown): CampaignCategory {
+  const s = String(value ?? '').trim();
+  for (const cat of VALID_CATEGORIES) {
+    if (cat.toLowerCase() === s.toLowerCase()) return cat;
+  }
+  return 'Lifestyle';
+}
+
+function normalizePlatform(value: unknown): SocialPlatform {
+  const s = String(value ?? '').trim();
+  for (const plat of VALID_PLATFORMS) {
+    if (plat.toLowerCase() === s.toLowerCase()) return plat;
+  }
+  return 'Instagram';
+}
+
+function mapRemoteUser(raw: RemoteUserRecord): User {
+  const role: UserRole = raw.role === 'brand' ? 'brand' : 'creator';
+  const name = raw.name || 'Cre8ta User';
+  const defaultHandle = `@${name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'creator'}`;
+  const rawNiches = Array.isArray(raw.creatorProfile?.niches)
+    ? raw.creatorProfile!.niches.map(normalizeCategory)
+    : [];
 
   return {
     id: raw.id,
-    brandId: typeof raw.brandId === 'string' ? raw.brandId : SEED_BRAND_USER.id,
+    name,
+    email: raw.email ?? '',
+    role,
+    location: raw.location || 'South Africa',
+    bio: raw.bio || '',
+    avatar: raw.avatarUrl || raw.avatar || undefined,
+    emailVerified: Boolean(raw.verified || raw.emailVerified),
+    creatorProfile:
+      role === 'creator'
+        ? {
+            handle: raw.creatorProfile?.handle || defaultHandle,
+            niches: rawNiches.length > 0 ? rawNiches : ['Lifestyle'],
+            followers: Number(raw.creatorProfile?.followers) || 0,
+            engagement:
+              Number(raw.creatorProfile?.engagementRate ?? raw.creatorProfile?.engagement) || 0,
+            avgRate: Number(raw.creatorProfile?.avgRate) || 0,
+            monthlyViews: Number(raw.creatorProfile?.monthlyViews) || 0,
+            completedCampaigns: Number(raw.creatorProfile?.completedCampaigns) || 0,
+            matchScore: Number(raw.creatorProfile?.matchScore) || 85,
+            socialLinks: (raw.creatorProfile?.socialLinks as SocialLinks) || {},
+            portfolio: [],
+            reviews: [],
+          }
+        : undefined,
+    brandProfile:
+      role === 'brand'
+        ? {
+            companyName: raw.brandProfile?.companyName || name,
+            industry: raw.brandProfile?.industry || 'Consumer Brand',
+            website: raw.brandProfile?.website || '',
+            totalSpend: Number(raw.brandProfile?.totalSpend) || 0,
+            avgEngagement: Number(raw.brandProfile?.avgEngagement) || 0,
+          }
+        : undefined,
+  };
+}
+
+function mapRemoteCampaign(raw: Record<string, unknown>): Campaign | null {
+  if (typeof raw.id !== 'string' || typeof raw.title !== 'string') return null;
+  const rawStatus = String(raw.status ?? 'active');
+  const status: Campaign['status'] =
+    rawStatus === 'draft'
+      ? 'draft'
+      : rawStatus === 'closed' || rawStatus === 'completed'
+        ? 'closed'
+        : 'active';
+  const brandObj = raw.brand as
+    | { name?: string; brandProfile?: { companyName?: string } }
+    | undefined;
+
+  return {
+    id: raw.id,
+    brandId: typeof raw.brandId === 'string' ? raw.brandId : '',
     brandName:
       (typeof raw.brandName === 'string' && raw.brandName) ||
       brandObj?.brandProfile?.companyName ||
@@ -154,8 +197,8 @@ function mapRemoteCampaign(raw: Record<string, unknown>): Campaign | null {
     title: raw.title,
     description: typeof raw.description === 'string' ? raw.description : '',
     budget: Number(raw.budget) || 0,
-    category: VALID_CATEGORIES.has(rawCategory) ? rawCategory : 'Lifestyle',
-    platform: VALID_PLATFORMS.has(rawPlatform) ? rawPlatform : 'Instagram',
+    category: normalizeCategory(raw.category),
+    platform: normalizePlatform(raw.platform),
     deliverables: Math.max(1, Number(raw.deliverables) || 1),
     deadline:
       typeof raw.deadline === 'string'
@@ -172,12 +215,142 @@ function mapRemoteCampaign(raw: Record<string, unknown>): Campaign | null {
   };
 }
 
+function mapRemoteApplication(
+  raw: Record<string, unknown>,
+  fallbackCampaignId?: string,
+  fallbackCreator?: User | null
+): Application | null {
+  if (typeof raw.id !== 'string') return null;
+  const campaignId =
+    (typeof raw.campaignId === 'string' && raw.campaignId) ||
+    fallbackCampaignId ||
+    ((raw.campaign as { id?: string } | undefined)?.id ?? '');
+  if (!campaignId) return null;
+
+  const creator = raw.creator as RemoteUserRecord | undefined;
+  const creatorName = creator?.name || fallbackCreator?.name || 'Creator';
+  const creatorHandle =
+    creator?.creatorProfile?.handle ||
+    fallbackCreator?.creatorProfile?.handle ||
+    `@${creatorName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+  const rawStatus = String(raw.status ?? 'pending');
+  const status: ApplicationStatus =
+    rawStatus === 'accepted'
+      ? 'accepted'
+      : rawStatus === 'rejected' || rawStatus === 'declined'
+        ? 'declined'
+        : 'pending';
+
+  return {
+    id: raw.id,
+    campaignId,
+    creatorId:
+      (typeof raw.creatorId === 'string' && raw.creatorId) ||
+      creator?.id ||
+      fallbackCreator?.id ||
+      '',
+    creatorName,
+    creatorHandle,
+    creatorAvatar: creator?.avatarUrl || creator?.avatar || fallbackCreator?.avatar,
+    creatorFollowers:
+      Number(creator?.creatorProfile?.followers ?? fallbackCreator?.creatorProfile?.followers) || 0,
+    creatorEngagement:
+      Number(
+        creator?.creatorProfile?.engagementRate ??
+          creator?.creatorProfile?.engagement ??
+          fallbackCreator?.creatorProfile?.engagement
+      ) || 0,
+    pitch:
+      (typeof raw.proposal === 'string' && raw.proposal) ||
+      (typeof raw.pitch === 'string' && raw.pitch) ||
+      '',
+    status,
+    createdAt:
+      typeof raw.submittedAt === 'string'
+        ? raw.submittedAt.slice(0, 10)
+        : typeof raw.createdAt === 'string'
+          ? raw.createdAt.slice(0, 10)
+          : new Date().toISOString().slice(0, 10),
+  };
+}
+
+function mapRemoteTransaction(raw: Record<string, unknown>): Transaction | null {
+  if (typeof raw.id !== 'string') return null;
+  return {
+    id: raw.id,
+    brandName: typeof raw.brandName === 'string' ? raw.brandName : 'Cre8ta Brand',
+    campaignTitle: typeof raw.campaignTitle === 'string' ? raw.campaignTitle : 'Campaign',
+    amount: Number(raw.amount) || 0,
+    status: raw.status === 'paid' || raw.status === 'completed' ? 'paid' : 'pending',
+    date:
+      typeof raw.date === 'string'
+        ? raw.date.slice(0, 10)
+        : new Date().toISOString().slice(0, 10),
+    reference: typeof raw.reference === 'string' ? raw.reference : raw.id.slice(0, 10).toUpperCase(),
+  };
+}
+
+function loadInitialState(): PersistedState {
+  // In live production (VITE_API_URL set), never inject pre-written seed data into the workspace.
+  if (isRemoteApiConfigured) {
+    return {
+      currentUser: null,
+      creators: [],
+      campaigns: [],
+      applications: [],
+      transactions: [],
+      activity: [],
+      invitedCreatorIds: [],
+    };
+  }
+
+  const defaults: PersistedState = {
+    currentUser: null,
+    creators: SEED_CREATORS,
+    campaigns: SEED_CAMPAIGNS,
+    applications: SEED_APPLICATIONS,
+    transactions: SEED_TRANSACTIONS,
+    activity: SEED_ACTIVITY,
+    invitedCreatorIds: [],
+  };
+
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<PersistedState>;
+    return {
+      currentUser: parsed.currentUser ?? null,
+      creators:
+        Array.isArray(parsed.creators) && parsed.creators.length > 0
+          ? parsed.creators
+          : defaults.creators,
+      campaigns:
+        Array.isArray(parsed.campaigns) && parsed.campaigns.length > 0
+          ? parsed.campaigns
+          : defaults.campaigns,
+      applications: Array.isArray(parsed.applications)
+        ? parsed.applications
+        : defaults.applications,
+      transactions: Array.isArray(parsed.transactions)
+        ? parsed.transactions
+        : defaults.transactions,
+      activity: Array.isArray(parsed.activity) ? parsed.activity : defaults.activity,
+      invitedCreatorIds: Array.isArray(parsed.invitedCreatorIds)
+        ? parsed.invitedCreatorIds
+        : [],
+    };
+  } catch {
+    return defaults;
+  }
+}
+
 const Cre8taContext = createContext<Cre8taContextValue | null>(null);
 
 export function Cre8taProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(loadInitialState);
 
   useEffect(() => {
+    if (isRemoteApiConfigured) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
@@ -185,97 +358,227 @@ export function Cre8taProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state]);
 
-  // When pointing Vercel at a live Render backend, hydrate public campaigns in the background.
-  useEffect(() => {
+  // Hydrate live public marketplace campaigns and creators from Render PostgreSQL.
+  const hydratePublicData = useCallback(async () => {
     if (!isRemoteApiConfigured) return;
-    let cancelled = false;
-    void campaignsApi
-      .list()
-      .then((res) => {
-        if (cancelled || !Array.isArray(res.campaigns) || res.campaigns.length === 0) return;
-        const mapped = res.campaigns
+    const [campaignsResult, creatorsResult] = await Promise.allSettled([
+      campaignsApi.list(),
+      usersApi.listCreators(),
+    ]);
+
+    setState((prev) => {
+      let nextCampaigns = prev.campaigns;
+      let nextCreators = prev.creators;
+
+      if (campaignsResult.status === 'fulfilled' && Array.isArray(campaignsResult.value.campaigns)) {
+        const publicMapped = campaignsResult.value.campaigns
           .map(mapRemoteCampaign)
           .filter((item): item is Campaign => item !== null);
-        if (mapped.length === 0) return;
-        setState((prev) => {
-          const existingIds = new Set(mapped.map((c) => c.id));
-          const merged = [
-            ...mapped,
-            ...prev.campaigns.filter((c) => !existingIds.has(c.id)),
-          ];
-          return { ...prev, campaigns: merged };
-        });
-      })
-      .catch(() => {
-        // Keep seeded workspace available if remote API is waking up
-      });
-    return () => {
-      cancelled = true;
-    };
+        // Preserve any private drafts owned by the signed-in brand alongside public campaigns
+        const privateDrafts = prev.campaigns.filter(
+          (c) => c.status === 'draft' && !publicMapped.some((p) => p.id === c.id)
+        );
+        nextCampaigns = [...privateDrafts, ...publicMapped];
+      }
+
+      if (creatorsResult.status === 'fulfilled' && Array.isArray(creatorsResult.value.creators)) {
+        nextCreators = creatorsResult.value.creators.map(mapRemoteUser);
+      }
+
+      return {
+        ...prev,
+        campaigns: nextCampaigns,
+        creators: nextCreators,
+      };
+    });
   }, []);
 
-  const login = useCallback((email: string, password: string, preferredRole?: UserRole): User => {
-    const normalized = email.trim().toLowerCase();
-    const existingCreator = state.creators.find((c) => c.email.toLowerCase() === normalized);
-    let loggedIn: User;
+  // Hydrate authenticated user's private campaigns, applications, and ZAR earnings from PostgreSQL.
+  const hydrateUserWorkspace = useCallback(async (signedInUser: User) => {
+    if (!isRemoteApiConfigured || !getAccessToken()) return;
 
-    if (existingCreator) {
-      loggedIn = existingCreator;
-    } else if (
-      normalized === SEED_BRAND_USER.email.toLowerCase() ||
-      preferredRole === 'brand' ||
-      normalized.includes('brand') ||
-      normalized.includes('agency')
-    ) {
-      loggedIn = {
-        ...SEED_BRAND_USER,
-        email: normalized || SEED_BRAND_USER.email,
-      };
+    if (signedInUser.role === 'creator') {
+      const [appsResult, earningsResult] = await Promise.allSettled([
+        applicationsApi.myApplications(),
+        paymentsApi.getEarnings(),
+      ]);
+
+      setState((prev) => {
+        const nextApplications =
+          appsResult.status === 'fulfilled' && Array.isArray(appsResult.value.applications)
+            ? appsResult.value.applications
+                .map((item) => mapRemoteApplication(item, undefined, signedInUser))
+                .filter((item): item is Application => item !== null)
+            : [];
+
+        const nextTransactions =
+          earningsResult.status === 'fulfilled' && Array.isArray(earningsResult.value.transactions)
+            ? earningsResult.value.transactions
+                .map(mapRemoteTransaction)
+                .filter((item): item is Transaction => item !== null)
+            : [];
+
+        return {
+          ...prev,
+          applications: nextApplications,
+          transactions: nextTransactions,
+        };
+      });
     } else {
-      loggedIn = {
-        ...SEED_CREATORS[0],
-        email: normalized || SEED_CREATORS[0].email,
-      };
-    }
+      const brandCampaignsResult = await Promise.allSettled([campaignsApi.myCampaigns()]);
+      const first = brandCampaignsResult[0];
+      if (first.status === 'fulfilled' && Array.isArray(first.value.campaigns)) {
+        const rawBrandCampaigns = first.value.campaigns;
+        const brandMapped = rawBrandCampaigns
+          .map(mapRemoteCampaign)
+          .filter((item): item is Campaign => item !== null);
 
-    setState((prev) => ({ ...prev, currentUser: loggedIn }));
+        const brandApplications: Application[] = [];
+        for (const rawCamp of rawBrandCampaigns) {
+          const campId = typeof rawCamp.id === 'string' ? rawCamp.id : undefined;
+          const nestedApps = Array.isArray(rawCamp.applications)
+            ? (rawCamp.applications as Record<string, unknown>[])
+            : [];
+          for (const rawApp of nestedApps) {
+            const mapped = mapRemoteApplication(rawApp, campId);
+            if (mapped) brandApplications.push(mapped);
+          }
+        }
 
-    if (password) {
-      void authApi
-        .login(normalized, password)
-        .then((res) => {
-          if (!res.user) return;
-          const serverRole: UserRole = res.user.role === 'brand' ? 'brand' : 'creator';
-          setState((prev) => {
-            if (!prev.currentUser || prev.currentUser.email.toLowerCase() !== normalized) {
-              return prev;
-            }
-            return {
-              ...prev,
-              currentUser: {
-                ...prev.currentUser,
-                id: res.user!.id,
-                name: res.user!.name || prev.currentUser.name,
-                role: serverRole,
-                bio: res.user!.bio ?? prev.currentUser.bio,
-                location: res.user!.location ?? prev.currentUser.location,
-                emailVerified: res.user!.emailVerified ?? prev.currentUser.emailVerified,
-              },
-            };
-          });
-        })
-        .catch(() => {
-          // Allow seamless local preview when demo credentials are used
+        setState((prev) => {
+          const brandIds = new Set(brandMapped.map((c) => c.id));
+          return {
+            ...prev,
+            campaigns: [...brandMapped, ...prev.campaigns.filter((c) => !brandIds.has(c.id))],
+            applications: brandApplications,
+          };
         });
+      }
     }
+  }, []);
 
-    return loggedIn;
-  }, [state.creators]);
+  useEffect(() => {
+    if (!isRemoteApiConfigured) return;
+    void hydratePublicData();
+  }, [hydratePublicData]);
+
+  const login = useCallback(
+    async (email: string, password: string, preferredRole?: UserRole): Promise<AuthResult> => {
+      const normalized = email.trim().toLowerCase();
+
+      if (isRemoteApiConfigured) {
+        try {
+          const res = await authApi.login(normalized, password);
+          if (!res.user) {
+            return { ok: false, error: 'Unable to sign in. Please try again.' };
+          }
+          const mappedUser = mapRemoteUser(res.user);
+          setState((prev) => ({
+            ...prev,
+            currentUser: mappedUser,
+            applications: [],
+            transactions: [],
+            activity: [
+              {
+                id: `act-${Date.now()}`,
+                title: `Signed in as ${mappedUser.name}`,
+                detail: 'Connected to your live Cre8ta workspace.',
+                timestamp: 'Just now',
+                type: 'profile',
+              },
+            ],
+          }));
+          await Promise.allSettled([hydratePublicData(), hydrateUserWorkspace(mappedUser)]);
+          return { ok: true, user: mappedUser };
+        } catch (err: unknown) {
+          const message =
+            err instanceof Error ? err.message : 'Unable to reach the server. Please try again.';
+          return { ok: false, error: message };
+        }
+      }
+
+      const existingCreator = state.creators.find((c) => c.email.toLowerCase() === normalized);
+      let loggedIn: User;
+
+      if (existingCreator) {
+        loggedIn = existingCreator;
+      } else if (
+        normalized === SEED_BRAND_USER.email.toLowerCase() ||
+        preferredRole === 'brand' ||
+        normalized.includes('brand') ||
+        normalized.includes('agency')
+      ) {
+        loggedIn = {
+          ...SEED_BRAND_USER,
+          email: normalized || SEED_BRAND_USER.email,
+        };
+      } else {
+        loggedIn = {
+          ...SEED_CREATORS[0],
+          email: normalized || SEED_CREATORS[0].email,
+        };
+      }
+
+      setState((prev) => ({ ...prev, currentUser: loggedIn }));
+      return { ok: true, user: loggedIn };
+    },
+    [hydratePublicData, hydrateUserWorkspace, state.creators]
+  );
 
   const register = useCallback(
-    (name: string, email: string, role: UserRole, password?: string): User => {
+    async (
+      name: string,
+      email: string,
+      role: UserRole,
+      password: string
+    ): Promise<AuthResult> => {
       const cleanName = name.trim();
       const normalizedEmail = email.trim().toLowerCase();
+
+      if (isRemoteApiConfigured) {
+        try {
+          const res = await authApi.register({
+            name: cleanName,
+            email: normalizedEmail,
+            password,
+            role,
+            companyName: role === 'brand' ? cleanName : undefined,
+          });
+          if (!res.user) {
+            return { ok: false, error: 'Unable to create account. Please try again.' };
+          }
+          const mappedUser = mapRemoteUser(res.user);
+          setState((prev) => ({
+            ...prev,
+            currentUser: mappedUser,
+            creators:
+              mappedUser.role === 'creator'
+                ? [mappedUser, ...prev.creators.filter((c) => c.id !== mappedUser.id)]
+                : prev.creators,
+            applications: [],
+            transactions: [],
+            activity: [
+              {
+                id: `act-${Date.now()}`,
+                title: `Welcome to Cre8ta, ${mappedUser.name}`,
+                detail:
+                  mappedUser.role === 'brand'
+                    ? 'Your brand workspace is ready. Publish your first brief to start receiving creator pitches.'
+                    : 'Complete your bio and social handles to raise your brand match score.',
+                timestamp: 'Just now',
+                type: 'profile',
+              },
+            ],
+          }));
+          await Promise.allSettled([hydratePublicData(), hydrateUserWorkspace(mappedUser)]);
+          return { ok: true, user: mappedUser };
+        } catch (err: unknown) {
+          const message =
+            err instanceof Error ? err.message : 'Unable to create account right now.';
+          return { ok: false, error: message };
+        }
+      }
+
       const optimisticId = `${role}-${Date.now()}`;
       const handle = `@${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'creator'}`;
       const newUser: User =
@@ -338,109 +641,123 @@ export function Cre8taProvider({ children }: { children: React.ReactNode }) {
         ],
       }));
 
-      if (password && password.length >= 6) {
-        void authApi
-          .register({
-            name: cleanName,
-            email: normalizedEmail,
-            password,
-            role,
-            companyName: role === 'brand' ? cleanName : undefined,
-          })
-          .then((res) => {
-            if (!res.user?.id) return;
-            const serverId = res.user.id;
-            setState((prev) => ({
-              ...prev,
-              currentUser:
-                prev.currentUser?.id === optimisticId
-                  ? { ...prev.currentUser, id: serverId }
-                  : prev.currentUser,
-              creators: prev.creators.map((c) =>
-                c.id === optimisticId ? { ...c, id: serverId } : c
-              ),
-            }));
-          })
-          .catch(() => {
-            // Keep optimistic account usable in preview mode
-          });
-      }
-
-      return newUser;
+      return { ok: true, user: newUser };
     },
-    []
+    [hydratePublicData, hydrateUserWorkspace]
   );
 
-  const enterDemoWorkspace = useCallback((role: UserRole): User => {
-    clearAuthTokens();
-    const target = role === 'brand' ? SEED_BRAND_USER : state.creators[0] ?? SEED_CREATORS[0];
-    setState((prev) => ({ ...prev, currentUser: target }));
-    return target;
-  }, [state.creators]);
+  const enterDemoWorkspace = useCallback(
+    (role: UserRole): User => {
+      clearAuthTokens();
+      const target = role === 'brand' ? SEED_BRAND_USER : state.creators[0] ?? SEED_CREATORS[0];
+      setState((prev) => ({ ...prev, currentUser: target }));
+      return target;
+    },
+    [state.creators]
+  );
 
-  const switchRole = useCallback((role: UserRole): User => {
-    clearAuthTokens();
-    const target = role === 'brand' ? SEED_BRAND_USER : state.creators[0] ?? SEED_CREATORS[0];
-    setState((prev) => ({ ...prev, currentUser: target }));
-    return target;
-  }, [state.creators]);
+  const switchRole = useCallback(
+    (role: UserRole): User => {
+      clearAuthTokens();
+      const target = role === 'brand' ? SEED_BRAND_USER : state.creators[0] ?? SEED_CREATORS[0];
+      setState((prev) => ({ ...prev, currentUser: target }));
+      return target;
+    },
+    [state.creators]
+  );
 
   const logout = useCallback(() => {
     void authApi.logout().catch(() => undefined);
-    setState((prev) => ({ ...prev, currentUser: null }));
+    setState((prev) => ({
+      ...prev,
+      currentUser: null,
+      ...(isRemoteApiConfigured
+        ? { applications: [], transactions: [], activity: [] }
+        : {}),
+    }));
   }, []);
 
-  const updateProfile = useCallback((input: UpdateProfileInput): User | null => {
-    let updated: User | null = null;
-    setState((prev) => {
-      if (!prev.currentUser) return prev;
-      const base = prev.currentUser;
-      const nextUser: User = {
-        ...base,
-        name: input.name.trim(),
-        bio: input.bio.trim(),
-        location: input.location.trim(),
-        creatorProfile:
-          base.role === 'creator' && base.creatorProfile
-            ? {
-                ...base.creatorProfile,
-                niches: input.niches && input.niches.length > 0 ? input.niches : base.creatorProfile.niches,
-                socialLinks: input.socialLinks ?? base.creatorProfile.socialLinks,
-              }
-            : base.creatorProfile,
-        brandProfile:
-          base.role === 'brand' && base.brandProfile
-            ? {
-                ...base.brandProfile,
-                companyName: input.companyName?.trim() || base.brandProfile.companyName,
-                website: input.website?.trim() ?? base.brandProfile.website,
-              }
-            : base.brandProfile,
-      };
-      updated = nextUser;
-      return {
-        ...prev,
-        currentUser: nextUser,
-        creators: prev.creators.map((c) => (c.id === nextUser.id ? nextUser : c)),
-        activity: [
-          {
-            id: `act-${Date.now()}`,
-            title: 'Profile updated',
-            detail: 'Your public Cre8ta profile and social links have been saved.',
-            timestamp: 'Just now',
-            type: 'profile',
-          },
-          ...prev.activity,
-        ],
-      };
-    });
+  const updateProfile = useCallback(
+    (input: UpdateProfileInput): User | null => {
+      let updated: User | null = null;
+      const roleSnapshot = state.currentUser?.role;
 
-    if (getAccessToken()) {
-      void usersApi.updateProfile(input).catch(() => undefined);
-    }
+      setState((prev) => {
+        if (!prev.currentUser) return prev;
+        const base = prev.currentUser;
+        const nextUser: User = {
+          ...base,
+          name: input.name.trim(),
+          bio: input.bio.trim(),
+          location: input.location.trim(),
+          creatorProfile:
+            base.role === 'creator' && base.creatorProfile
+              ? {
+                  ...base.creatorProfile,
+                  niches:
+                    input.niches && input.niches.length > 0
+                      ? input.niches
+                      : base.creatorProfile.niches,
+                  socialLinks: input.socialLinks ?? base.creatorProfile.socialLinks,
+                }
+              : base.creatorProfile,
+          brandProfile:
+            base.role === 'brand' && base.brandProfile
+              ? {
+                  ...base.brandProfile,
+                  companyName: input.companyName?.trim() || base.brandProfile.companyName,
+                  website: input.website?.trim() ?? base.brandProfile.website,
+                }
+              : base.brandProfile,
+        };
+        updated = nextUser;
+        return {
+          ...prev,
+          currentUser: nextUser,
+          creators: prev.creators.map((c) => (c.id === nextUser.id ? nextUser : c)),
+          activity: [
+            {
+              id: `act-${Date.now()}`,
+              title: 'Profile updated',
+              detail: 'Your public Cre8ta profile and social links have been saved.',
+              timestamp: 'Just now',
+              type: 'profile',
+            },
+            ...prev.activity,
+          ],
+        };
+      });
 
-    return updated;
-  }, []);
+      if (getAccessToken()) {
+        void usersApi
+          .updateProfile({
+            name: input.name.trim(),
+            bio: input.bio.trim(),
+            location: input.location.trim(),
+          })
+          .catch(() => undefined);
+
+        if (roleSnapshot === 'creator') {
+          void usersApi
+            .updateCreatorProfile({
+              niches: input.niches,
+              socialLinks: input.socialLinks,
+            })
+            .catch(() => undefined);
+        } else if (roleSnapshot === 'brand') {
+          void usersApi
+            .updateBrandProfile({
+              companyName: input.companyName?.trim(),
+              website: input.website?.trim(),
+            })
+            .catch(() => undefined);
+        }
+      }
+
+      return updated;
+    },
+    [state.currentUser?.role]
+  );
 
   const applyToCampaign = useCallback(
     (campaignId: string, pitch: string): { ok: boolean; message: string } => {
@@ -467,7 +784,8 @@ export function Cre8taProvider({ children }: { children: React.ReactNode }) {
         campaignId,
         creatorId: user.id,
         creatorName: user.name,
-        creatorHandle: user.creatorProfile?.handle || `@${user.name.toLowerCase().replace(/\s+/g, '_')}`,
+        creatorHandle:
+          user.creatorProfile?.handle || `@${user.name.toLowerCase().replace(/\s+/g, '_')}`,
         creatorAvatar: user.avatar,
         creatorFollowers: user.creatorProfile?.followers ?? 0,
         creatorEngagement: user.creatorProfile?.engagement ?? 0,
@@ -495,8 +813,9 @@ export function Cre8taProvider({ children }: { children: React.ReactNode }) {
         void applicationsApi
           .apply(campaignId, cleanPitch, campaign.budget)
           .then((res) => {
-            if (!res.application?.id) return;
-            const serverId = res.application.id;
+            const serverId =
+              typeof res.application?.id === 'string' ? res.application.id : undefined;
+            if (!serverId) return;
             setState((prev) => ({
               ...prev,
               applications: prev.applications.map((a) =>
@@ -518,8 +837,9 @@ export function Cre8taProvider({ children }: { children: React.ReactNode }) {
       const optimisticId = `camp-${Date.now()}`;
       const newCampaign: Campaign = {
         id: optimisticId,
-        brandId: brandUser?.id ?? SEED_BRAND_USER.id,
-        brandName: brandUser?.brandProfile?.companyName || brandUser?.name || SEED_BRAND_USER.brandProfile!.companyName,
+        brandId: brandUser?.id ?? '',
+        brandName:
+          brandUser?.brandProfile?.companyName || brandUser?.name || 'Cre8ta Brand',
         title: input.title.trim(),
         description: input.description.trim(),
         budget: input.budget,
@@ -561,8 +881,9 @@ export function Cre8taProvider({ children }: { children: React.ReactNode }) {
             status: newCampaign.status === 'draft' ? 'draft' : 'active',
           })
           .then((res) => {
-            if (!res.campaign?.id) return;
-            const serverId = res.campaign.id;
+            const serverId =
+              typeof res.campaign?.id === 'string' ? res.campaign.id : undefined;
+            if (!serverId) return;
             setState((prev) => ({
               ...prev,
               campaigns: prev.campaigns.map((c) =>
@@ -617,24 +938,27 @@ export function Cre8taProvider({ children }: { children: React.ReactNode }) {
     (applicationId: string, status: ApplicationStatus) => {
       setState((prev) => {
         const target = prev.applications.find((a) => a.id === applicationId);
-        const campaign = target ? prev.campaigns.find((c) => c.id === target.campaignId) : null;
+        const campaign = target
+          ? prev.campaigns.find((c) => c.id === target.campaignId)
+          : null;
         return {
           ...prev,
           applications: prev.applications.map((a) =>
             a.id === applicationId ? { ...a, status } : a
           ),
-          activity: target && campaign
-            ? [
-                {
-                  id: `act-${Date.now()}`,
-                  title: `${status === 'accepted' ? 'Accepted' : 'Declined'} ${target.creatorName}`,
-                  detail: campaign.title,
-                  timestamp: 'Just now',
-                  type: 'application',
-                },
-                ...prev.activity,
-              ]
-            : prev.activity,
+          activity:
+            target && campaign
+              ? [
+                  {
+                    id: `act-${Date.now()}`,
+                    title: `${status === 'accepted' ? 'Accepted' : 'Declined'} ${target.creatorName}`,
+                    detail: campaign.title,
+                    timestamp: 'Just now',
+                    type: 'application',
+                  },
+                  ...prev.activity,
+                ]
+              : prev.activity,
         };
       });
       if (getAccessToken()) {
@@ -713,6 +1037,7 @@ export function Cre8taProvider({ children }: { children: React.ReactNode }) {
       transactions: state.transactions,
       activity: state.activity,
       invitedCreatorIds: state.invitedCreatorIds,
+      isLiveBackend: isRemoteApiConfigured,
       login,
       register,
       enterDemoWorkspace,

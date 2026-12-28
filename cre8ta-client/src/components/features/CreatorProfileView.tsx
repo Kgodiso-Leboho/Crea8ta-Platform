@@ -263,7 +263,7 @@ export default function CreatorProfileView({ creatorId }: CreatorProfileViewProp
               <div className="flex items-center justify-between py-3">
                 <span className="text-[#525866]">Average deliverable turnaround</span>
                 <span className="font-mono font-semibold text-[#0C0D10] tabular-nums">
-                  4.5 days
+                  {profile.completedCampaigns > 0 ? '4.5 days' : 'N/A'}
                 </span>
               </div>
             </div>

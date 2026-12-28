@@ -36,11 +36,10 @@ export default function CampaignsManager({
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const brandCampaigns = useMemo(() => {
-    const owned = campaigns.filter(
-      (c) => !user || c.brandId === user.id || c.brandName === user.brandProfile?.companyName
-    );
-    const list = owned.length > 0 ? owned : campaigns;
-    return statusFilter === 'all' ? list : list.filter((c) => c.status === statusFilter);
+    const owned = user
+      ? campaigns.filter((c) => c.brandId === user.id)
+      : campaigns;
+    return statusFilter === 'all' ? owned : owned.filter((c) => c.status === statusFilter);
   }, [campaigns, user, statusFilter]);
 
   const creatorApplications = useMemo(() => {

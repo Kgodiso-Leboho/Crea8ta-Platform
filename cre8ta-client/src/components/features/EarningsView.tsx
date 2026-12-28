@@ -22,8 +22,9 @@ export default function EarningsView() {
       .filter((t) => t.status === 'pending')
       .reduce((sum, t) => sum + t.amount, 0);
     const totalEarned = paid + pending;
+    const currentMonthPrefix = new Date().toISOString().slice(0, 7);
     const thisMonth = transactions
-      .filter((t) => t.date.startsWith('2026-12'))
+      .filter((t) => t.date.startsWith(currentMonthPrefix))
       .reduce((sum, t) => sum + t.amount, 0);
     return { totalEarned, thisMonth, pending, withdrawn: paid };
   }, [transactions]);

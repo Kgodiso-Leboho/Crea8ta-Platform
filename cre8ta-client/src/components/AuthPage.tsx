@@ -11,17 +11,19 @@ interface AuthPageProps {
 }
 
 export default function AuthPage({ initialMode, onNavigate }: AuthPageProps) {
-  const { login, register, enterDemoWorkspace } = useCre8ta();
+  const { login, register, enterDemoWorkspace, isLiveBackend } = useCre8ta();
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(initialMode);
   const [role, setRole] = useState<UserRole>('creator');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
     setNotice('');
 
@@ -32,8 +34,15 @@ export default function AuthPage({ initialMode, onNavigate }: AuthPageProps) {
     }
 
     if (mode === 'forgot') {
-      void authApi.forgotPassword(cleanEmail).catch(() => undefined);
-      setNotice(`Recovery link prepared for ${cleanEmail}. Check your inbox.`);
+      setSubmitting(true);
+      try {
+        await authApi.forgotPassword(cleanEmail);
+        setNotice(`Recovery link prepared for ${cleanEmail}. Check your inbox.`);
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Unable to send recovery email.');
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 
@@ -47,13 +56,25 @@ export default function AuthPage({ initialMode, onNavigate }: AuthPageProps) {
         setError(role === 'brand' ? 'Enter your brand or company name.' : 'Enter your full name.');
         return;
       }
-      const created = register(name, cleanEmail, role, password);
-      onNavigate(created.role === 'brand' ? 'brand-dashboard' : 'creator-dashboard');
+      setSubmitting(true);
+      const result = await register(name, cleanEmail, role, password);
+      setSubmitting(false);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      onNavigate(result.user.role === 'brand' ? 'brand-dashboard' : 'creator-dashboard');
       return;
     }
 
-    const signedIn = login(cleanEmail, password, role);
-    onNavigate(signedIn.role === 'brand' ? 'brand-dashboard' : 'creator-dashboard');
+    setSubmitting(true);
+    const result = await login(cleanEmail, password, role);
+    setSubmitting(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    onNavigate(result.user.role === 'brand' ? 'brand-dashboard' : 'creator-dashboard');
   };
 
   const quickEnter = (targetRole: UserRole) => {
@@ -222,36 +243,45 @@ export default function AuthPage({ initialMode, onNavigate }: AuthPageProps) {
 
             <button
               type="submit"
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#EA580C] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#C2410C]"
+              disabled={submitting}
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#EA580C] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#C2410C] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {mode === 'login'
-                ? 'Sign In'
-                : mode === 'register'
-                  ? 'Create Account'
-                  : 'Send Recovery Link'}
+              {submitting
+                ? mode === 'login'
+                  ? 'Signing in...'
+                  : mode === 'register'
+                    ? 'Creating account...'
+                    : 'Sending...'
+                : mode === 'login'
+                  ? 'Sign In'
+                  : mode === 'register'
+                    ? 'Create Account'
+                    : 'Send Recovery Link'}
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
 
-          <div className="mt-6 border-t border-neutral-200 pt-5">
-            <p className="text-xs font-medium text-[#525866]">Instant workspace preview</p>
-            <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => quickEnter('creator')}
-                className="cursor-pointer rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-[#0C0D10] transition-colors hover:border-[#0C0D10]"
-              >
-                Demo Creator
-              </button>
-              <button
-                type="button"
-                onClick={() => quickEnter('brand')}
-                className="cursor-pointer rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-[#0C0D10] transition-colors hover:border-[#0C0D10]"
-              >
-                Demo Brand
-              </button>
+          {!isLiveBackend && (
+            <div className="mt-6 border-t border-neutral-200 pt-5">
+              <p className="text-xs font-medium text-[#525866]">Instant workspace preview</p>
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => quickEnter('creator')}
+                  className="cursor-pointer rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-[#0C0D10] transition-colors hover:border-[#0C0D10]"
+                >
+                  Demo Creator
+                </button>
+                <button
+                  type="button"
+                  onClick={() => quickEnter('brand')}
+                  className="cursor-pointer rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-[#0C0D10] transition-colors hover:border-[#0C0D10]"
+                >
+                  Demo Brand
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="mt-5 text-center text-xs text-[#525866]">
             {mode === 'login' ? (
