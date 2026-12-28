@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Briefcase, Camera } from 'lucide-react';
 import { useCre8ta } from '../context/Cre8taContext';
 import { ASSETS } from '../data/seedData';
@@ -7,7 +7,7 @@ import type { RoutePage, UserRole } from '../types/cre8ta';
 
 interface AuthPageProps {
   initialMode: 'login' | 'register';
-  onNavigate: (page: RoutePage) => void;
+  onNavigate: (page: RoutePage, options?: { authenticated?: boolean }) => void;
 }
 
 export default function AuthPage({ initialMode, onNavigate }: AuthPageProps) {
@@ -20,6 +20,12 @@ export default function AuthPage({ initialMode, onNavigate }: AuthPageProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    setMode(initialMode);
+    setError('');
+    setNotice('');
+  }, [initialMode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,7 +69,9 @@ export default function AuthPage({ initialMode, onNavigate }: AuthPageProps) {
         setError(result.error);
         return;
       }
-      onNavigate(result.user.role === 'brand' ? 'brand-dashboard' : 'creator-dashboard');
+      onNavigate(result.user.role === 'brand' ? 'brand-dashboard' : 'creator-dashboard', {
+        authenticated: true,
+      });
       return;
     }
 
@@ -74,16 +82,20 @@ export default function AuthPage({ initialMode, onNavigate }: AuthPageProps) {
       setError(result.error);
       return;
     }
-    onNavigate(result.user.role === 'brand' ? 'brand-dashboard' : 'creator-dashboard');
+    onNavigate(result.user.role === 'brand' ? 'brand-dashboard' : 'creator-dashboard', {
+      authenticated: true,
+    });
   };
 
   const quickEnter = (targetRole: UserRole) => {
     const demoUser = enterDemoWorkspace(targetRole);
-    onNavigate(demoUser.role === 'brand' ? 'brand-dashboard' : 'creator-dashboard');
+    onNavigate(demoUser.role === 'brand' ? 'brand-dashboard' : 'creator-dashboard', {
+      authenticated: true,
+    });
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F7F8] px-6 py-10">
+    <div className="min-h-screen bg-[#F7F7F8] px-4 py-6 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-[1040px]">
         <button
           type="button"
@@ -94,19 +106,20 @@ export default function AuthPage({ initialMode, onNavigate }: AuthPageProps) {
           Back to Cre8ta
         </button>
 
-        <div className="mt-8 grid items-stretch gap-8 lg:grid-cols-12">
+        <div className="mt-6 grid items-stretch gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-12">
           <div className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white lg:col-span-6">
-            <div className="h-56 overflow-hidden border-b border-neutral-200 bg-[#F7F7F8] sm:h-64 lg:h-auto lg:flex-1">
+            <div className="h-48 overflow-hidden border-b border-neutral-200 bg-[#F7F7F8] sm:h-64 lg:h-auto lg:flex-1">
               <img
                 src={role === 'brand' ? ASSETS.illusWorkflowCollab : ASSETS.illusCreatorMatching}
                 alt="Editorial illustration of South African creator-brand collaboration"
                 referrerPolicy="no-referrer"
+                decoding="async"
                 className="h-full w-full object-cover object-center"
               />
             </div>
-            <div className="p-6 sm:p-8">
+            <div className="p-5 sm:p-8">
               <p className="text-xs font-semibold text-[#EA580C]">Cre8ta South Africa</p>
-              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[#0C0D10]">
+              <h2 className="mt-2 font-display text-xl font-bold tracking-tight text-[#0C0D10] sm:text-2xl">
                 Direct partnerships between verified creators and brands.
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-[#525866]">
@@ -116,7 +129,7 @@ export default function AuthPage({ initialMode, onNavigate }: AuthPageProps) {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-neutral-200 bg-white p-8 lg:col-span-6">
+          <div className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8 lg:col-span-6">
           <div className="font-display text-2xl font-extrabold tracking-tight text-[#0C0D10] sm:text-[26px]">
             Cre<span className="text-[#EA580C]">8</span>ta<span className="text-[#EA580C]">.</span>
           </div>

@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { TopNav } from './components/ui/TopNav';
 import { Cre8taProvider, useCre8ta } from './context/Cre8taContext';
+import { getAccessToken } from './lib/apiClient';
 import type { BrandSection, CreatorSection, RoutePage } from './types/cre8ta';
 
 const LandingPage = lazy(() => import('./components/LandingPage'));
@@ -42,6 +43,9 @@ function PageSkeleton() {
 
 function Cre8taShell() {
   const { user, enterDemoWorkspace, isLiveBackend } = useCre8ta();
+  const userRef = useRef(user);
+  userRef.current = user;
+
   const initialVerify = readInitialVerificationState();
   const [page, setPage] = useState<RoutePage>(initialVerify.isVerifyRoute ? 'verify-email' : 'landing');
   const [verifyToken, setVerifyToken] = useState<string | null>(initialVerify.token);
@@ -57,8 +61,12 @@ function Cre8taShell() {
   }, []);
 
   const navigate = useCallback(
-    (nextPage: RoutePage) => {
-      if ((nextPage === 'creator-dashboard' || nextPage === 'brand-dashboard') && !user) {
+    (nextPage: RoutePage, options?: { authenticated?: boolean }) => {
+      const hasSession = Boolean(
+        options?.authenticated || userRef.current || (isLiveBackend && getAccessToken())
+      );
+
+      if ((nextPage === 'creator-dashboard' || nextPage === 'brand-dashboard') && !hasSession) {
         if (isLiveBackend) {
           setPage('login');
           window.scrollTo({ top: 0, behavior: 'instant' });
@@ -73,7 +81,7 @@ function Cre8taShell() {
       if (nextPage !== 'creator-profile') setSelectedCreatorId(undefined);
       window.scrollTo({ top: 0, behavior: 'instant' });
     },
-    [user, enterDemoWorkspace, isLiveBackend]
+    [enterDemoWorkspace, isLiveBackend]
   );
 
   const openCreatorProfile = useCallback((creatorId: string) => {

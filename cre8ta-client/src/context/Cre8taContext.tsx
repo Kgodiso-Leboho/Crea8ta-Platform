@@ -491,7 +491,7 @@ export function Cre8taProvider({ children }: { children: React.ReactNode }) {
               },
             ],
           }));
-          await Promise.allSettled([hydratePublicData(), hydrateUserWorkspace(mappedUser)]);
+          void Promise.allSettled([hydratePublicData(), hydrateUserWorkspace(mappedUser)]);
           return { ok: true, user: mappedUser };
         } catch (err: unknown) {
           const message =
@@ -573,7 +573,7 @@ export function Cre8taProvider({ children }: { children: React.ReactNode }) {
               },
             ],
           }));
-          await Promise.allSettled([hydratePublicData(), hydrateUserWorkspace(mappedUser)]);
+          void Promise.allSettled([hydratePublicData(), hydrateUserWorkspace(mappedUser)]);
           return { ok: true, user: mappedUser };
         } catch (err: unknown) {
           const message =
