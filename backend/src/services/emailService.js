@@ -4,24 +4,28 @@ import logger from '../config/logger.js';
 let transporter;
 
 const initTransporter = () => {
-  if (process.env.RESEND_API_KEY) {
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  const smtpHost = process.env.SMTP_HOST?.trim();
+
+  if (resendKey) {
     transporter = nodemailer.createTransport({
       host: 'smtp.resend.com',
       port: 465,
       secure: true,
       auth: {
         user: 'resend',
-        pass: process.env.RESEND_API_KEY,
+        pass: resendKey,
       },
     });
-  } else if (process.env.SMTP_HOST) {
+  } else if (smtpHost) {
+    const port = parseInt(process.env.SMTP_PORT?.trim() || '587', 10);
     transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || 587),
-      secure: process.env.SMTP_PORT === '465',
+      host: smtpHost,
+      port: Number.isFinite(port) ? port : 587,
+      secure: port === 465,
       auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
+        user: process.env.SMTP_USER?.trim(),
+        pass: process.env.SMTP_PASS?.trim(),
       },
     });
   }

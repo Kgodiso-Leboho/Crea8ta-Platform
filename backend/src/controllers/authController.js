@@ -161,8 +161,14 @@ export const verifyEmail = asyncHandler(async (req, res) => {
 });
 
 export const resendVerification = asyncHandler(async (req, res) => {
+  const userId = req.user?.userId;
+
+  if (!userId) {
+    throw new AppError('Authentication required', 401);
+  }
+
   const user = await prisma.user.findUnique({
-    where: { id: req.userId },
+    where: { id: userId },
   });
 
   if (!user) {
@@ -186,8 +192,11 @@ export const resendVerification = asyncHandler(async (req, res) => {
   const emailResult = await sendVerificationEmail(user.email, verificationToken);
 
   if (!emailResult?.success) {
+    const isUnconfigured = emailResult?.message === 'Email service not configured';
     throw new AppError(
-      'Email delivery is not configured on the server yet. Please configure RESEND_API_KEY or SMTP settings.',
+      isUnconfigured
+        ? 'Email delivery is not configured on the server yet. Please configure SMTP or Resend settings.'
+        : 'Could not deliver the verification email right now. Please check your SMTP settings in Render logs and try again.',
       503
     );
   }
