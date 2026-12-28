@@ -38,7 +38,7 @@ export function TopNav({ currentPage, onNavigate }: TopNavProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-8 px-6">
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 sm:gap-8 sm:px-6">
         <button
           type="button"
           onClick={() => handleNav('landing')}
@@ -110,7 +110,7 @@ export function TopNav({ currentPage, onNavigate }: TopNavProps) {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-neutral-200 bg-white px-6 py-4 md:hidden">
+        <div className="border-t border-neutral-200 bg-white px-4 py-4 sm:px-6 md:hidden">
           <div className="flex flex-col gap-3 text-sm font-medium text-[#0C0D10]">
             <button
               type="button"

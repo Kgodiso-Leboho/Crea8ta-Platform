@@ -28,6 +28,7 @@ export function SwipeableIllustrationStack({
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [exitingDir, setExitingDir] = useState<'left' | 'right' | null>(null);
+  const [isCompactViewport, setIsCompactViewport] = useState(false);
 
   const startXRef = useRef<number | null>(null);
   const pointerIdRef = useRef<number | null>(null);
@@ -38,7 +39,12 @@ export function SwipeableIllustrationStack({
   const activeCard = cards[activeIndex];
 
   useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const syncViewport = () => setIsCompactViewport(mq.matches);
+    syncViewport();
+    mq.addEventListener('change', syncViewport);
     return () => {
+      mq.removeEventListener('change', syncViewport);
       if (swipeTimerRef.current !== null) {
         window.clearTimeout(swipeTimerRef.current);
       }
@@ -97,12 +103,11 @@ export function SwipeableIllustrationStack({
     pointerIdRef.current = null;
     setIsDragging(false);
 
-    if (dragX <= -72) {
+    if (dragX <= -64) {
       triggerSwipe('left');
-    } else if (dragX >= 72) {
+    } else if (dragX >= 64) {
       triggerSwipe('right');
     } else if (!didDragRef.current) {
-      // Tap on top card swipes forward cleanly
       triggerSwipe('left');
     } else {
       setDragX(0);
@@ -110,22 +115,24 @@ export function SwipeableIllustrationStack({
   };
 
   const dragProgress = Math.min(Math.abs(dragX) / 140, 1);
+  const stackOffsetScale = isCompactViewport ? 0.55 : 1;
+  const exitDistance = isCompactViewport ? 320 : 440;
 
   return (
-    <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-14">
-      {/* Left Narrative + Interactive Card Index */}
-      <div className="lg:col-span-5">
+    <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-14">
+      {/* Left Narrative + Interactive Card Index (Below Deck on Mobile) */}
+      <div className="order-2 lg:order-1 lg:col-span-5">
         <p className="font-mono text-xs font-semibold text-[#EA580C] tabular-nums">
           {activeCard.indexLabel} / 0{total} · {activeCard.timeLabel}
         </p>
-        <h2 className="mt-2.5 font-display text-3xl font-extrabold tracking-tight text-[#0C0D10] sm:text-4xl">
+        <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-[#0C0D10] sm:mt-2.5 sm:text-3xl lg:text-4xl">
           {activeCard.title}
         </h2>
-        <p className="mt-3.5 text-sm leading-relaxed text-[#525866] sm:text-base">
+        <p className="mt-3 text-sm leading-relaxed text-[#525866] sm:mt-3.5 sm:text-base">
           {activeCard.description}
         </p>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#525866]">
+        <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#525866] sm:mt-4 sm:gap-x-3">
           <span className="font-semibold text-[#0C0D10]">{activeCard.handle}</span>
           <span aria-hidden="true">·</span>
           <span>{activeCard.format}</span>
@@ -136,7 +143,7 @@ export function SwipeableIllustrationStack({
         </div>
 
         {/* Clickable Story Index */}
-        <div className="mt-7 divide-y divide-neutral-200 border-y border-neutral-200">
+        <div className="mt-6 divide-y divide-neutral-200 border-y border-neutral-200 sm:mt-7">
           {cards.map((card, idx) => {
             const isActive = idx === activeIndex;
             return (
@@ -144,11 +151,11 @@ export function SwipeableIllustrationStack({
                 key={card.id}
                 type="button"
                 onClick={() => handleJumpTo(idx)}
-                className={`flex w-full cursor-pointer items-center justify-between gap-4 py-3 text-left transition-colors duration-150 ${
+                className={`flex w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left transition-colors duration-150 sm:gap-4 sm:py-3 ${
                   isActive ? 'text-[#0C0D10]' : 'text-[#525866] hover:text-[#0C0D10]'
                 }`}
               >
-                <div className="flex min-w-0 items-center gap-3">
+                <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                   <span
                     className={`font-mono text-xs font-semibold tabular-nums ${
                       isActive ? 'text-[#EA580C]' : 'text-[#525866]'
@@ -156,7 +163,11 @@ export function SwipeableIllustrationStack({
                   >
                     {card.indexLabel}
                   </span>
-                  <span className={`truncate text-sm ${isActive ? 'font-semibold' : 'font-medium'}`}>
+                  <span
+                    className={`truncate text-xs sm:text-sm ${
+                      isActive ? 'font-semibold' : 'font-medium'
+                    }`}
+                  >
                     {card.subtitle}
                   </span>
                 </div>
@@ -169,13 +180,13 @@ export function SwipeableIllustrationStack({
         </div>
 
         {/* Swipe Controls + Marketplace Action */}
-        <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 sm:mt-7 sm:gap-4">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => triggerSwipe('right')}
               aria-label="Swipe to previous illustration"
-              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-neutral-300 bg-white text-[#0C0D10] transition-colors duration-150 hover:border-[#0C0D10] hover:bg-[#0C0D10] hover:text-white"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-neutral-300 bg-white text-[#0C0D10] transition-colors duration-150 hover:border-[#0C0D10] hover:bg-[#0C0D10] hover:text-white sm:h-11 sm:w-11"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
@@ -183,7 +194,7 @@ export function SwipeableIllustrationStack({
               type="button"
               onClick={() => triggerSwipe('left')}
               aria-label="Swipe to next illustration"
-              className="inline-flex h-11 cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-full bg-[#0C0D10] px-5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#EA580C]"
+              className="inline-flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-full bg-[#0C0D10] px-4 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#EA580C] sm:h-11 sm:px-5"
             >
               Swipe Next
               <ArrowRight className="h-3.5 w-3.5" />
@@ -200,8 +211,8 @@ export function SwipeableIllustrationStack({
         </div>
       </div>
 
-      {/* Right Interactive Stacked Illustration Deck */}
-      <div className="flex flex-col items-center lg:col-span-7">
+      {/* Right Interactive Stacked Illustration Deck (First on Mobile) */}
+      <div className="order-1 flex flex-col items-center px-5 sm:px-0 lg:order-2 lg:col-span-7">
         <div
           role="region"
           aria-roledescription="carousel"
@@ -211,26 +222,26 @@ export function SwipeableIllustrationStack({
             if (e.key === 'ArrowRight') triggerSwipe('left');
             if (e.key === 'ArrowLeft') triggerSwipe('right');
           }}
-          className="relative mx-auto h-[490px] w-full max-w-[355px] select-none outline-none sm:h-[550px] sm:max-w-[395px]"
+          className="relative mx-auto aspect-[3/4] w-full max-w-[270px] select-none outline-none sm:aspect-auto sm:h-[540px] sm:max-w-[390px]"
         >
           {cards.map((card, index) => {
             const stackPos = (index - activeIndex + total) % total;
             const isFront = stackPos === 0;
             const zIndex = total - stackPos;
 
-            let transform = 'translate3d(0px, 30px, 0) scale(0.84) rotate(-1deg)';
+            let transform = `translate3d(0px, ${Math.round(26 * stackOffsetScale)}px, 0) scale(0.84) rotate(-1deg)`;
             let opacity = 0.4;
             let transition =
               'transform 380ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease-out';
 
             if (isFront) {
               if (exitingDir === 'left') {
-                transform = 'translate3d(-440px, 24px, 0) rotate(-16deg) scale(0.94)';
+                transform = `translate3d(-${exitDistance}px, 24px, 0) rotate(-16deg) scale(0.94)`;
                 opacity = 0;
                 transition =
                   'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out';
               } else if (exitingDir === 'right') {
-                transform = 'translate3d(440px, 24px, 0) rotate(16deg) scale(0.94)';
+                transform = `translate3d(${exitDistance}px, 24px, 0) rotate(16deg) scale(0.94)`;
                 opacity = 0;
                 transition =
                   'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out';
@@ -246,9 +257,9 @@ export function SwipeableIllustrationStack({
               }
             } else if (stackPos === 1) {
               const p = exitingDir !== null ? 1 : dragProgress;
-              const x = 22 * (1 - p);
-              const y = 12 * (1 - p);
-              const rot = 4.2 * (1 - p);
+              const x = 22 * stackOffsetScale * (1 - p);
+              const y = 12 * stackOffsetScale * (1 - p);
+              const rot = (isCompactViewport ? 3.2 : 4.2) * (1 - p);
               const scale = 0.94 + 0.06 * p;
               transform = `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg) scale(${scale})`;
               opacity = 0.96 + 0.04 * p;
@@ -257,9 +268,9 @@ export function SwipeableIllustrationStack({
                 : 'transform 380ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease-out';
             } else if (stackPos === 2) {
               const p = exitingDir !== null ? 1 : dragProgress;
-              const x = -20 + 42 * p * 0.35;
-              const y = 22 - 10 * p;
-              const rot = -3.8 + 1.8 * p;
+              const x = (-20 + 42 * p * 0.35) * stackOffsetScale;
+              const y = (22 - 10 * p) * stackOffsetScale;
+              const rot = isCompactViewport ? -2.8 + 1.3 * p : -3.8 + 1.8 * p;
               const scale = 0.89 + 0.05 * p;
               transform = `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg) scale(${scale})`;
               opacity = 0.88 + 0.08 * p;
@@ -267,7 +278,9 @@ export function SwipeableIllustrationStack({
                 ? 'none'
                 : 'transform 380ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease-out';
             } else if (stackPos === 3) {
-              transform = 'translate3d(12px, 28px, 0) rotate(2.2deg) scale(0.85)';
+              transform = `translate3d(${Math.round(12 * stackOffsetScale)}px, ${Math.round(
+                24 * stackOffsetScale
+              )}px, 0) rotate(2deg) scale(0.85)`;
               opacity = 0.72;
             }
 
@@ -286,7 +299,7 @@ export function SwipeableIllustrationStack({
                   transition,
                   touchAction: isFront ? 'pan-y' : 'auto',
                 }}
-                className={`absolute inset-0 flex flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-[#F7F7F8] shadow-[0_18px_40px_-20px_rgba(12,13,16,0.22)] will-change-transform ${
+                className={`absolute inset-0 flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-[#F7F7F8] shadow-[0_18px_40px_-20px_rgba(12,13,16,0.22)] will-change-transform sm:rounded-3xl ${
                   isFront
                     ? isDragging
                       ? 'cursor-grabbing'
@@ -297,7 +310,7 @@ export function SwipeableIllustrationStack({
                 }`}
               >
                 {/* Illustration Artwork */}
-                <div className="relative flex-1 overflow-hidden bg-[#F7F7F8]">
+                <div className="relative min-h-0 flex-1 overflow-hidden bg-[#F7F7F8]">
                   <img
                     src={card.image}
                     alt={card.alt}
@@ -308,14 +321,16 @@ export function SwipeableIllustrationStack({
                 </div>
 
                 {/* Clean Card Caption Bar Below Artwork */}
-                <div className="flex items-center justify-between gap-3 border-t border-neutral-200 bg-white px-5 py-3.5">
+                <div className="flex items-center justify-between gap-2.5 border-t border-neutral-200 bg-white px-3.5 py-2.5 sm:gap-3 sm:px-5 sm:py-3.5">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-[#0C0D10]">{card.subtitle}</p>
-                    <p className="truncate text-xs text-[#525866]">
+                    <p className="truncate text-xs font-bold text-[#0C0D10] sm:text-sm">
+                      {card.subtitle}
+                    </p>
+                    <p className="truncate text-[11px] text-[#525866] sm:text-xs">
                       {card.handle} · {card.format}
                     </p>
                   </div>
-                  <span className="shrink-0 font-mono text-xs font-semibold text-[#EA580C] tabular-nums">
+                  <span className="shrink-0 font-mono text-[11px] font-semibold text-[#EA580C] tabular-nums sm:text-xs">
                     {card.indexLabel}/0{total}
                   </span>
                 </div>
@@ -325,9 +340,9 @@ export function SwipeableIllustrationStack({
         </div>
 
         {/* Subtle Swipe Cue Below Deck */}
-        <div className="mt-10 flex items-center gap-2 text-xs text-[#525866]">
-          <MoveHorizontal className="h-3.5 w-3.5 text-[#EA580C]" />
-          <span>Drag card left or right, or tap to swipe through the stack</span>
+        <div className="mt-7 flex items-center justify-center gap-1.5 text-center text-[11px] text-[#525866] sm:mt-10 sm:gap-2 sm:text-xs">
+          <MoveHorizontal className="h-3.5 w-3.5 shrink-0 text-[#EA580C]" />
+          <span>Swipe left or right, or tap card to browse the stack</span>
         </div>
       </div>
     </div>

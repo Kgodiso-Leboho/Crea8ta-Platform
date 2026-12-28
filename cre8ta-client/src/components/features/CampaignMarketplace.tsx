@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import { useCre8ta } from '../../context/Cre8taContext';
+import { ASSETS } from '../../data/seedData';
 import type { Campaign, CampaignCategory, RoutePage, SocialPlatform } from '../../types/cre8ta';
 
 const CATEGORIES: Array<'All' | CampaignCategory> = [
@@ -86,7 +87,7 @@ export default function CampaignMarketplace({ onNavigate }: CampaignMarketplaceP
       <div className="grid items-stretch overflow-hidden rounded-2xl border border-neutral-200 bg-white sm:grid-cols-12">
         <div className="h-44 border-b border-neutral-200 bg-[#F7F7F8] sm:col-span-4 sm:h-auto sm:border-r sm:border-b-0">
           <img
-            src="/src/assets/images/illus_creator_matching_1798451562729.jpg"
+            src={ASSETS.illusCreatorMatching}
             alt="Editorial illustration of a South African creator framing a shot beside campaign moodboards"
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover object-center"
@@ -227,7 +228,7 @@ export default function CampaignMarketplace({ onNavigate }: CampaignMarketplaceP
         <div className="mt-6 flex flex-col items-center rounded-xl border border-neutral-200 bg-white p-10 text-center">
           <div className="mb-5 w-56 overflow-hidden rounded-xl border border-neutral-200 bg-[#F7F7F8]">
             <img
-              src="/src/assets/images/illus_creator_matching_1798451562729.jpg"
+              src={ASSETS.illusCreatorMatching}
               alt="Creator framing a shot beside campaign moodboards"
               referrerPolicy="no-referrer"
               loading="lazy"

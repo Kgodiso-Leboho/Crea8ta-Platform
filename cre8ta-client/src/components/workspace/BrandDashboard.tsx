@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useCre8ta } from '../../context/Cre8taContext';
+import { ASSETS } from '../../data/seedData';
 import type { BrandSection, RoutePage } from '../../types/cre8ta';
 import AnalyticsView from '../features/AnalyticsView';
 import CampaignMarketplace from '../features/CampaignMarketplace';
@@ -59,7 +60,7 @@ export default function BrandDashboard({
             <div className="grid items-stretch overflow-hidden rounded-2xl border border-neutral-200 bg-white sm:grid-cols-12">
               <div className="h-40 border-b border-neutral-200 bg-[#F7F7F8] sm:col-span-4 sm:h-auto sm:border-r sm:border-b-0">
                 <img
-                  src="/src/assets/images/illus_workflow_collab_1798451565908.jpg"
+                  src={ASSETS.illusWorkflowCollab}
                   alt="Editorial illustration of a brand director and creator collaborating in a studio"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover object-center"

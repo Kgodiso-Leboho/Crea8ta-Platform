@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { useCre8ta } from '../../context/Cre8taContext';
+import { ASSETS } from '../../data/seedData';
 
 const formatZAR = (amount: number) =>
   new Intl.NumberFormat('en-ZA', {
@@ -50,7 +51,7 @@ export default function EarningsView() {
       <div className="grid items-stretch overflow-hidden rounded-2xl border border-neutral-200 bg-white sm:grid-cols-12">
         <div className="h-44 border-b border-neutral-200 bg-[#F7F7F8] sm:col-span-4 sm:h-auto sm:border-r sm:border-b-0">
           <img
-            src="/src/assets/images/illus_zar_payouts_1798451564162.jpg"
+            src={ASSETS.illusZarPayouts}
             alt="Editorial illustration of creator earnings growth and ZAR ledger settlements"
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover object-center"

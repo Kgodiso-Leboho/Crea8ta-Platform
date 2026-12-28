@@ -233,32 +233,32 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
   };
 
   return (
-    <div className="bg-white text-[#0C0D10]">
+    <div className="overflow-x-clip bg-white text-[#0C0D10]">
       {/* Hero: Centered Editorial Statement + Fanned 4-Card Creator Showcase */}
-      <section className="overflow-x-clip bg-gradient-to-b from-[#F7F7F8] via-[#FAFAFB] to-white pt-12 pb-16 lg:pt-16 lg:pb-24">
-        <div className="mx-auto max-w-[1200px] px-6">
+      <section className="overflow-x-clip bg-gradient-to-b from-[#F7F7F8] via-[#FAFAFB] to-white pt-8 pb-12 sm:pt-12 sm:pb-16 lg:pt-16 lg:pb-24">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
           <div className="mx-auto max-w-3xl text-center">
             <h1
               className="font-display font-extrabold tracking-tight text-[#0C0D10]"
-              style={{ fontSize: 'clamp(2.65rem, 5.4vw, 4.35rem)', lineHeight: 1.03 }}
+              style={{ fontSize: 'clamp(2.15rem, 8.2vw, 4.35rem)', lineHeight: 1.05 }}
             >
               Content that
               <br />
               stops the{' '}
-              <span className="inline-block rounded-full bg-[#EA580C] px-5 py-0.5 text-white">
+              <span className="inline-block rounded-full bg-[#EA580C] px-3.5 py-0.5 text-white sm:px-5">
                 scroll.
               </span>
             </h1>
-            <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-[#525866]">
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#525866] sm:mt-5 sm:text-base">
               Real South African creators turning everyday GRWM routines, lookbooks, and honest
               reviews into funded brand campaigns with clear briefs and direct ZAR payouts.
             </p>
 
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-2.5 sm:mt-8 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
               <button
                 type="button"
                 onClick={openCreatorDemo}
-                className="inline-flex cursor-pointer items-center gap-3 whitespace-nowrap shrink-0 rounded-full bg-[#0C0D10] py-2.5 pr-6 pl-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#EA580C]"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-3 whitespace-nowrap shrink-0 rounded-full bg-[#0C0D10] py-2.5 pr-6 pl-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#EA580C] sm:w-auto"
               >
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#0C0D10]">
                   <ArrowRight className="h-4 w-4" />
@@ -268,7 +268,7 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
               <button
                 type="button"
                 onClick={openBrandDemo}
-                className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 px-4 py-2.5 text-sm font-semibold text-[#525866] transition-colors duration-150 hover:text-[#0C0D10]"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-4 py-2.5 text-sm font-semibold text-[#525866] transition-colors duration-150 hover:text-[#0C0D10] sm:w-auto"
               >
                 Hire creators as a brand
                 <ArrowUpRight className="h-4 w-4" />
@@ -277,7 +277,7 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
 
           {/* 4-Card Fanned Vertical Creator Showcase */}
-          <div className="mx-auto mt-14 grid max-w-[1080px] grid-cols-2 items-stretch gap-4 sm:gap-5 lg:mt-16 lg:grid-cols-4">
+          <div className="mx-auto mt-10 grid max-w-[1080px] grid-cols-2 items-stretch gap-3 sm:mt-14 sm:gap-5 lg:mt-16 lg:grid-cols-4">
             {/* Card 1: Candid Duo Reel */}
             <button
               type="button"
@@ -290,10 +290,10 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-4 pt-12">
-                <div className="flex items-center justify-between gap-2 text-xs text-white">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-2.5 pt-8 sm:p-4 sm:pt-12">
+                <div className="flex items-center justify-between gap-1.5 text-[11px] text-white sm:gap-2 sm:text-xs">
                   <span className="truncate font-semibold">@zinhle_skin</span>
-                  <span className="shrink-0 font-mono text-[11px] text-white/85 tabular-nums">
+                  <span className="shrink-0 font-mono text-[10px] text-white/85 tabular-nums sm:text-[11px]">
                     590K
                   </span>
                 </div>
@@ -312,10 +312,10 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-4 pt-12">
-                <div className="flex items-center justify-between gap-2 text-xs text-white">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-2.5 pt-8 sm:p-4 sm:pt-12">
+                <div className="flex items-center justify-between gap-1.5 text-[11px] text-white sm:gap-2 sm:text-xs">
                   <span className="truncate font-semibold">@tshepiso_malema</span>
-                  <span className="shrink-0 font-mono text-[11px] text-white/85 tabular-nums">
+                  <span className="shrink-0 font-mono text-[10px] text-white/85 tabular-nums sm:text-[11px]">
                     680K
                   </span>
                 </div>
@@ -333,51 +333,57 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                   openCreatorDemo();
                 }
               }}
-              className="flex aspect-[3/4] cursor-pointer flex-col justify-between overflow-hidden rounded-2xl bg-[#EA580C] p-5 text-white transition-transform duration-200 hover:z-10 hover:scale-[1.02] lg:-rotate-1 lg:-translate-y-1 lg:hover:rotate-0"
+              className="flex aspect-[3/4] cursor-pointer flex-col justify-between overflow-hidden rounded-2xl bg-[#EA580C] p-3 text-white transition-transform duration-200 hover:z-10 hover:scale-[1.02] sm:p-5 lg:-rotate-1 lg:-translate-y-1 lg:hover:rotate-0"
             >
-              <div className="flex flex-col items-center pt-1 text-center">
-                <div className="flex -space-x-2">
+              <div className="flex flex-col items-center pt-0.5 text-center sm:pt-1">
+                <div className="flex -space-x-1.5 sm:-space-x-2">
                   <img
                     src={ASSETS.tshepiso}
                     alt="Tshepiso Malema"
                     referrerPolicy="no-referrer"
-                    className="h-8 w-8 rounded-full border-2 border-[#EA580C] object-cover"
+                    className="h-6 w-6 rounded-full border-2 border-[#EA580C] object-cover sm:h-8 sm:w-8"
                   />
                   <img
                     src={ASSETS.lesley}
                     alt="Lesley Zibu"
                     referrerPolicy="no-referrer"
-                    className="h-8 w-8 rounded-full border-2 border-[#EA580C] object-cover"
+                    className="h-6 w-6 rounded-full border-2 border-[#EA580C] object-cover sm:h-8 sm:w-8"
                   />
                   <img
                     src={ASSETS.naledi}
                     alt="Naledi Khumalo"
                     referrerPolicy="no-referrer"
-                    className="h-8 w-8 rounded-full border-2 border-[#EA580C] object-cover"
+                    className="h-6 w-6 rounded-full border-2 border-[#EA580C] object-cover sm:h-8 sm:w-8"
                   />
                 </div>
-                <p className="mt-2.5 text-xs font-medium text-white/90">Verified SA creators</p>
-                <div className="mt-1.5 font-display text-4xl font-extrabold tracking-tight tabular-nums sm:text-5xl">
+                <p className="mt-1.5 text-[10px] font-medium text-white/90 sm:mt-2.5 sm:text-xs">
+                  Verified SA creators
+                </p>
+                <div className="mt-1 font-display text-2xl font-extrabold tracking-tight tabular-nums sm:mt-1.5 sm:text-4xl lg:text-5xl">
                   12,400+
                 </div>
               </div>
 
-              <div className="space-y-2">
-                {HERO_CREATOR_ROWS.map((row) => (
+              <div className="space-y-1.5 sm:space-y-2">
+                {HERO_CREATOR_ROWS.map((row, idx) => (
                   <div
                     key={row.handle}
-                    className="flex items-center justify-between gap-2 rounded-full bg-white px-2.5 py-1.5 text-[#0C0D10]"
+                    className={`${
+                      idx === 2 ? 'hidden sm:flex' : 'flex'
+                    } items-center justify-between gap-1.5 rounded-full bg-white px-2 py-1 text-[#0C0D10] sm:gap-2 sm:px-2.5 sm:py-1.5`}
                   >
-                    <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                       <img
                         src={row.avatar}
                         alt={row.handle}
                         referrerPolicy="no-referrer"
-                        className="h-5 w-5 shrink-0 rounded-full object-cover"
+                        className="h-4 w-4 shrink-0 rounded-full object-cover sm:h-5 sm:w-5"
                       />
-                      <span className="truncate text-[11px] font-semibold">{row.handle}</span>
+                      <span className="truncate text-[10px] font-semibold sm:text-[11px]">
+                        {row.handle}
+                      </span>
                     </div>
-                    <span className="shrink-0 font-mono text-[10px] font-semibold text-[#525866] tabular-nums">
+                    <span className="shrink-0 font-mono text-[9px] font-semibold text-[#525866] tabular-nums sm:text-[10px]">
                       {row.reach}
                     </span>
                   </div>
@@ -397,10 +403,10 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-4 pt-12">
-                <div className="flex items-center justify-between gap-2 text-xs text-white">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-2.5 pt-8 sm:p-4 sm:pt-12">
+                <div className="flex items-center justify-between gap-1.5 text-[11px] text-white sm:gap-2 sm:text-xs">
                   <span className="truncate font-semibold">@zinhle_skin</span>
-                  <span className="shrink-0 font-mono text-[11px] text-white/85 tabular-nums">
+                  <span className="shrink-0 font-mono text-[10px] text-white/85 tabular-nums sm:text-[11px]">
                     482K
                   </span>
                 </div>
@@ -411,19 +417,19 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
       </section>
 
       {/* Partner Brands & Quantitative Proof Strip */}
-      <section className="border-y border-neutral-200 bg-white py-7">
-        <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-6 px-6 lg:flex-row">
-          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+      <section className="border-y border-neutral-200 bg-white py-6 sm:py-7">
+        <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-4 px-4 sm:gap-6 sm:px-6 lg:flex-row">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 sm:gap-x-8 sm:gap-y-3">
             {PARTNER_BRANDS.map((brand) => (
               <span
                 key={brand}
-                className="font-display text-sm font-extrabold tracking-wider text-[#0C0D10]/75"
+                className="font-display text-xs font-extrabold tracking-wider text-[#0C0D10]/75 sm:text-sm"
               >
                 {brand}
               </span>
             ))}
           </div>
-          <div className="flex items-center gap-4 text-xs text-[#525866]">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-[#525866] sm:gap-4">
             <span>
               <strong className="font-mono font-semibold text-[#0C0D10] tabular-nums">R2.8M+</strong>{' '}
               settled in ZAR
@@ -438,14 +444,14 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
       </section>
 
       {/* Stacked Swipeable Creator Illustration Deck */}
-      <section id="showcase" className="overflow-x-clip bg-white py-20 lg:py-28">
-        <div className="mx-auto max-w-[1200px] px-6">
-          <div className="mx-auto mb-14 max-w-2xl text-center">
+      <section id="showcase" className="overflow-x-clip bg-white py-14 sm:py-20 lg:py-28">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+          <div className="mx-auto mb-8 max-w-2xl text-center sm:mb-14">
             <p className="text-xs font-semibold text-[#EA580C]">Creator Deck</p>
-            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#0C0D10] sm:text-4xl">
+            <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-[#0C0D10] sm:text-4xl">
               Highlight your best everyday content.
             </h2>
-            <p className="mt-3 text-base leading-relaxed text-[#525866]">
+            <p className="mt-2.5 text-sm leading-relaxed text-[#525866] sm:mt-3 sm:text-base">
               Swipe through a full creator shoot day, starting with a morning GRWM video on iPhone
               17 through to final edit and settlement.
             </p>
@@ -459,20 +465,20 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
       </section>
 
       {/* Clean Alternating Product Showcases (Photo + Crisp UI Stages) */}
-      <section className="border-t border-neutral-200 bg-[#F7F7F8] py-20 lg:py-28">
-        <div className="mx-auto max-w-[1200px] space-y-24 px-6">
+      <section className="border-t border-neutral-200 bg-[#F7F7F8] py-14 sm:py-20 lg:py-28">
+        <div className="mx-auto max-w-[1200px] space-y-16 px-4 sm:space-y-24 sm:px-6">
           {/* Showcase 1: Pick Funded Briefs */}
-          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
+          <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-16">
             <div className="lg:col-span-5">
               <p className="text-xs font-semibold text-[#EA580C]">Campaign Marketplace</p>
-              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0C0D10]">
+              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[#0C0D10] sm:text-3xl">
                 Pick funded briefs, never chase rates in DMs.
               </h2>
-              <p className="mt-4 text-sm leading-relaxed text-[#525866] sm:text-base">
+              <p className="mt-3 text-sm leading-relaxed text-[#525866] sm:mt-4 sm:text-base">
                 Every brand brief on Cre8ta publishes its ZAR budget, deliverables, and deadline
                 upfront. Select the campaigns that fit your aesthetic and apply in seconds.
               </p>
-              <div className="mt-6 flex items-center gap-5">
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 sm:mt-6">
                 <button
                   type="button"
                   onClick={() => onNavigate('marketplace')}
@@ -488,8 +494,8 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
             </div>
 
             <div className="lg:col-span-7">
-              <div className="rounded-3xl border border-neutral-200 bg-gradient-to-br from-[#FFF4ED] via-white to-[#F7F7F8] p-6 sm:p-10">
-                <div className="space-y-3">
+              <div className="rounded-2xl border border-neutral-200 bg-gradient-to-br from-[#FFF4ED] via-white to-[#F7F7F8] p-4 sm:rounded-3xl sm:p-8 lg:p-10">
+                <div className="space-y-2.5 sm:space-y-3">
                   {activeBriefs.map((brief) => {
                     const checked = selectedBriefIds.includes(brief.id);
                     return (
@@ -497,18 +503,18 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                         key={brief.id}
                         type="button"
                         onClick={() => toggleBrief(brief.id)}
-                        className={`flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border bg-white p-3.5 text-left transition-colors duration-150 ${
+                        className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border bg-white p-3 text-left transition-colors duration-150 sm:gap-4 sm:rounded-2xl sm:p-3.5 ${
                           checked
                             ? 'border-[#0C0D10]'
                             : 'border-neutral-200 hover:border-neutral-300'
                         }`}
                       >
-                        <div className="flex min-w-0 items-center gap-3.5">
+                        <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
                           <img
                             src={briefThumbnails[brief.id] ?? ASSETS.bathuCampaign}
                             alt={brief.brandName}
                             referrerPolicy="no-referrer"
-                            className="h-14 w-12 shrink-0 rounded-xl object-cover"
+                            className="h-12 w-10 shrink-0 rounded-lg object-cover sm:h-14 sm:w-12 sm:rounded-xl"
                           />
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold text-[#0C0D10]">
@@ -542,11 +548,11 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
 
           {/* Showcase 2: Any Format + AI Studio */}
-          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
+          <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-16">
             <div className="order-2 lg:order-1 lg:col-span-7">
-              <div className="rounded-3xl border border-neutral-200 bg-gradient-to-br from-[#F7F7F8] via-white to-[#FFF4ED] p-6 sm:p-10">
-                <div className="grid grid-cols-2 gap-4 sm:gap-5">
-                  <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-neutral-200 bg-[#0C0D10]">
+              <div className="rounded-2xl border border-neutral-200 bg-gradient-to-br from-[#F7F7F8] via-white to-[#FFF4ED] p-4 sm:rounded-3xl sm:p-8 lg:p-10">
+                <div className="grid grid-cols-2 gap-3 sm:gap-5">
+                  <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-neutral-200 bg-[#0C0D10] sm:rounded-2xl">
                     <img
                       src={ASSETS.ugcFashionMirror}
                       alt="TikTok creator lookbook frame"
@@ -555,15 +561,17 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                       decoding="async"
                       className="h-full w-full object-cover"
                     />
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent p-4 pt-12 text-white">
-                      <p className="text-xs font-semibold">TikTok · Vertical Reel</p>
-                      <p className="mt-0.5 font-mono text-[11px] text-white/85 tabular-nums">
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent p-2.5 pt-8 text-white sm:p-4 sm:pt-12">
+                      <p className="truncate text-[11px] font-semibold sm:text-xs">
+                        TikTok · Vertical Reel
+                      </p>
+                      <p className="mt-0.5 truncate font-mono text-[10px] text-white/85 tabular-nums sm:text-[11px]">
                         680K views · 8.3% ER
                       </p>
                     </div>
                   </div>
 
-                  <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-neutral-200 bg-[#0C0D10] sm:translate-y-6">
+                  <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-neutral-200 bg-[#0C0D10] sm:translate-y-6 sm:rounded-2xl">
                     <img
                       src={ASSETS.ugcGrwmSkincare}
                       alt="Instagram GRWM creator frame"
@@ -572,9 +580,11 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                       decoding="async"
                       className="h-full w-full object-cover"
                     />
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent p-4 pt-12 text-white">
-                      <p className="text-xs font-semibold">Instagram · GRWM Reel</p>
-                      <p className="mt-0.5 font-mono text-[11px] text-white/85 tabular-nums">
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent p-2.5 pt-8 text-white sm:p-4 sm:pt-12">
+                      <p className="truncate text-[11px] font-semibold sm:text-xs">
+                        Instagram · GRWM Reel
+                      </p>
+                      <p className="mt-0.5 truncate font-mono text-[10px] text-white/85 tabular-nums sm:text-[11px]">
                         482K views · 7.8% ER
                       </p>
                     </div>
@@ -585,23 +595,23 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
 
             <div className="order-1 lg:order-2 lg:col-span-5">
               <p className="text-xs font-semibold text-[#EA580C]">AI Creator Studio</p>
-              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0C0D10]">
+              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[#0C0D10] sm:text-3xl">
                 The best creator content in any format.
               </h2>
-              <p className="mt-4 text-sm leading-relaxed text-[#525866] sm:text-base">
+              <p className="mt-3 text-sm leading-relaxed text-[#525866] sm:mt-4 sm:text-base">
                 For TikTok, Instagram Reels, or YouTube Shorts, draft scroll-stopping opening hooks,
                 tailored brand pitches, and clean captions in seconds.
               </p>
 
-              <div className="mt-6">
-                <div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1">
+              <div className="mt-5 sm:mt-6">
+                <div className="flex w-full rounded-lg border border-neutral-200 bg-white p-1 sm:inline-flex sm:w-auto">
                   {(Object.keys(FORMAT_CAPTIONS) as Array<keyof typeof FORMAT_CAPTIONS>).map(
                     (key) => (
                       <button
                         key={key}
                         type="button"
                         onClick={() => setCaptionMode(key)}
-                        className={`cursor-pointer whitespace-nowrap shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        className={`flex-1 cursor-pointer whitespace-nowrap rounded-md px-2 py-1.5 text-center text-[11px] font-semibold transition-colors sm:flex-none sm:px-3 sm:text-xs ${
                           captionMode === key
                             ? 'bg-[#0C0D10] text-white'
                             : 'text-[#525866] hover:text-[#0C0D10]'
@@ -612,7 +622,7 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                     )
                   )}
                 </div>
-                <p className="mt-3 rounded-xl border border-neutral-200 bg-white p-4 text-xs leading-relaxed text-[#0C0D10]">
+                <p className="mt-3 rounded-xl border border-neutral-200 bg-white p-3.5 text-xs leading-relaxed text-[#0C0D10] sm:p-4">
                   &ldquo;{FORMAT_CAPTIONS[captionMode].text}&rdquo;
                 </p>
               </div>
@@ -629,13 +639,13 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
 
           {/* Showcase 3: Transparent ZAR Payouts & City Reach */}
-          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
+          <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-16">
             <div className="lg:col-span-5">
               <p className="text-xs font-semibold text-[#EA580C]">Verified Performance &amp; ZAR EFT</p>
-              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0C0D10]">
+              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[#0C0D10] sm:text-3xl">
                 Clear approval and direct South African payouts.
               </h2>
-              <p className="mt-4 text-sm leading-relaxed text-[#525866] sm:text-base">
+              <p className="mt-3 text-sm leading-relaxed text-[#525866] sm:mt-4 sm:text-base">
                 Track real audience engagement across Johannesburg, Cape Town, Pretoria, and
                 Durban. Once a brand approves your deliverables, withdraw directly in ZAR with zero
                 FX conversion fees.
@@ -643,7 +653,7 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
               <button
                 type="button"
                 onClick={openCreatorDemo}
-                className="mt-6 inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 text-sm font-semibold text-[#0C0D10] transition-colors hover:text-[#EA580C]"
+                className="mt-5 inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 text-sm font-semibold text-[#0C0D10] transition-colors hover:text-[#EA580C] sm:mt-6"
               >
                 Explore Creator Workspace
                 <ArrowRight className="h-4 w-4" />
@@ -651,9 +661,9 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
             </div>
 
             <div className="lg:col-span-7">
-              <div className="rounded-3xl border border-neutral-200 bg-gradient-to-br from-[#FFF4ED] via-white to-[#F7F7F8] p-6 sm:p-10">
+              <div className="rounded-2xl border border-neutral-200 bg-gradient-to-br from-[#FFF4ED] via-white to-[#F7F7F8] p-4 sm:rounded-3xl sm:p-8 lg:p-10">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-neutral-200 bg-[#0C0D10]">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-neutral-200 bg-[#0C0D10] sm:aspect-[4/5]">
                     <img
                       src={ASSETS.ugcMorningCoffee}
                       alt="Morning cold brew lifestyle campaign asset"
@@ -662,10 +672,10 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                       decoding="async"
                       className="h-full w-full object-cover"
                     />
-                    <div className="absolute inset-x-3 bottom-3 rounded-xl bg-white/95 p-3.5 backdrop-blur-xs">
+                    <div className="absolute inset-x-3 bottom-3 rounded-xl bg-white/95 p-3 backdrop-blur-xs sm:p-3.5">
                       <p className="text-[11px] font-medium text-[#525866]">Escrow Released</p>
                       <div className="mt-0.5 flex items-baseline justify-between">
-                        <span className="font-mono text-lg font-bold text-[#0C0D10] tabular-nums">
+                        <span className="font-mono text-base font-bold text-[#0C0D10] tabular-nums sm:text-lg">
                           R18,500
                         </span>
                         <span className="font-mono text-xs font-semibold text-[#EA580C] tabular-nums">
@@ -675,7 +685,7 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                     </div>
                   </div>
 
-                  <div className="flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-5">
+                  <div className="flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
                     <div>
                       <p className="text-xs font-medium text-[#525866]">Audience by City</p>
                       <p className="mt-1 font-mono text-2xl font-bold text-[#0C0D10] tabular-nums">
@@ -684,7 +694,7 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                       <p className="text-xs text-[#525866]">Verified monthly reach</p>
                     </div>
 
-                    <div className="mt-6 space-y-3">
+                    <div className="mt-5 space-y-3 sm:mt-6">
                       {[
                         { city: 'Johannesburg', pct: 43 },
                         { city: 'Cape Town', pct: 28 },
@@ -719,20 +729,20 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
       </section>
 
       {/* Creator & Brand Proof */}
-      <section id="stories" className="bg-white py-20 lg:py-24">
-        <div className="mx-auto max-w-[1200px] px-6">
+      <section id="stories" className="bg-white py-14 sm:py-20 lg:py-24">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold text-[#EA580C]">Creator Stories</p>
-            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0C0D10] sm:text-4xl">
+            <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[#0C0D10] sm:text-4xl">
               Trusted by South African creators and consumer brands.
             </h2>
           </div>
 
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:mt-12 sm:gap-6 md:grid-cols-3">
             {LANDING_TESTIMONIALS.map((item) => (
               <article
                 key={item.handle}
-                className="flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-7"
+                className="flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-5 sm:p-7"
               >
                 <div>
                   <div className="flex items-center gap-3.5">
@@ -744,12 +754,12 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                       <p className="truncate text-xs text-[#525866]">{item.role}</p>
                     </div>
                   </div>
-                  <p className="mt-5 text-sm leading-relaxed text-[#0C0D10]">
+                  <p className="mt-4 text-sm leading-relaxed text-[#0C0D10] sm:mt-5">
                     &ldquo;{item.quote}&rdquo;
                   </p>
                 </div>
 
-                <div className="mt-6 flex items-baseline justify-between border-t border-neutral-200 pt-4">
+                <div className="mt-5 flex items-baseline justify-between border-t border-neutral-200 pt-4 sm:mt-6">
                   <span className="text-xs text-[#525866]">{item.metricLabel}</span>
                   <span className="font-mono text-lg font-semibold text-[#EA580C] tabular-nums">
                     {item.metric}
@@ -762,12 +772,12 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
       </section>
 
       {/* Final Conversion Band */}
-      <section className="border-t border-neutral-200 bg-[#F7F7F8] py-20">
-        <div className="mx-auto max-w-[1200px] px-6">
-          <div className="flex flex-col items-start justify-between gap-8 rounded-3xl bg-[#0C0D10] p-8 text-white sm:p-12 lg:flex-row lg:items-center">
+      <section className="border-t border-neutral-200 bg-[#F7F7F8] py-14 sm:py-20">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+          <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-[#0C0D10] p-6 text-white sm:gap-8 sm:rounded-3xl sm:p-12 lg:flex-row lg:items-center">
             <div className="max-w-xl">
               <p className="text-xs font-semibold text-[#EA580C]">Get Started</p>
-              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-white sm:text-4xl">
                 Ready to turn your everyday content into paid campaigns?
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-neutral-300 sm:text-base">
@@ -775,11 +785,11 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                 and instant ZAR settlements.
               </p>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
               <button
                 type="button"
                 onClick={() => onNavigate('register')}
-                className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-full bg-[#EA580C] px-6 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#C2410C]"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-full bg-[#EA580C] px-6 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#C2410C] sm:w-auto"
               >
                 Create Free Account
                 <ArrowRight className="h-4 w-4" />
@@ -787,7 +797,7 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
               <button
                 type="button"
                 onClick={openCreatorDemo}
-                className="inline-flex cursor-pointer items-center whitespace-nowrap shrink-0 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:border-white"
+                className="inline-flex w-full cursor-pointer items-center justify-center whitespace-nowrap shrink-0 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:border-white sm:w-auto"
               >
                 Try Live Demo
               </button>
@@ -797,9 +807,9 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
       </section>
 
       {/* Quiet Footer */}
-      <footer className="border-t border-neutral-200 bg-white py-12">
-        <div className="mx-auto max-w-[1200px] px-6">
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+      <footer className="border-t border-neutral-200 bg-white py-10 sm:py-12">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+          <div className="grid gap-8 sm:grid-cols-2 sm:gap-10 lg:grid-cols-4">
             <div>
               <div className="font-display text-2xl font-extrabold tracking-tight text-[#0C0D10]">
                 Cre<span className="text-[#EA580C]">8</span>ta<span className="text-[#EA580C]">.</span>
@@ -892,7 +902,7 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
             </div>
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-neutral-200 pt-6 text-xs text-[#525866]">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-6 text-xs text-[#525866] sm:mt-10 sm:gap-4">
             <span>© 2026 Cre8ta. Built in South Africa.</span>
             <span>Creator &amp; Brand Collaboration Platform</span>
           </div>
@@ -910,9 +920,9 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="grid w-full max-w-2xl overflow-hidden rounded-3xl bg-white sm:grid-cols-12"
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white sm:grid sm:grid-cols-12 sm:overflow-hidden sm:rounded-3xl"
           >
-            <div className="relative aspect-[3/4] bg-[#0C0D10] sm:col-span-6 sm:aspect-auto">
+            <div className="relative h-60 w-full bg-[#0C0D10] sm:col-span-6 sm:h-auto sm:min-h-[360px]">
               <img
                 src={selectedReel.image}
                 alt={selectedReel.alt}
@@ -920,7 +930,7 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                 className="h-full w-full object-cover"
               />
             </div>
-            <div className="flex flex-col justify-between p-6 sm:col-span-6">
+            <div className="flex flex-col justify-between p-5 sm:col-span-6 sm:p-6">
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -938,7 +948,7 @@ export default function LandingPage({ onNavigate }: LandingPageProps) {
                     type="button"
                     onClick={() => setSelectedReel(null)}
                     aria-label="Close preview"
-                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-neutral-200 text-[#525866] hover:text-[#0C0D10]"
+                    className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-200 text-[#525866] hover:text-[#0C0D10]"
                   >
                     <X className="h-4 w-4" />
                   </button>

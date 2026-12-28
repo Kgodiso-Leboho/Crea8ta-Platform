@@ -8,26 +8,46 @@ import type {
   User,
 } from '../types/cre8ta';
 
+import heroStudioImg from '../assets/images/cre8ta_hero_studio_1798450971688.jpg';
+import tshepisoImg from '../assets/images/creator_tshepiso_1798450973609.jpg';
+import lesleyImg from '../assets/images/creator_lesley_1798450972519.jpg';
+import nalediImg from '../assets/images/creator_naledi_1798450974155.jpg';
+import bathuCampaignImg from '../assets/images/brand_bathu_campaign_1798450973442.jpg';
+import illusCreatorMatchingImg from '../assets/images/illus_creator_matching_1798451562729.jpg';
+import illusAiStudioImg from '../assets/images/illus_ai_studio_1798451564035.jpg';
+import illusZarPayoutsImg from '../assets/images/illus_zar_payouts_1798451564162.jpg';
+import illusWorkflowCollabImg from '../assets/images/illus_workflow_collab_1798451565908.jpg';
+import illusCreatorOverviewImg from '../assets/images/illus_creator_overview_1798452128554.jpg';
+import ugcGrwmSkincareImg from '../assets/images/ugc_grwm_skincare_1798452899938.jpg';
+import ugcMorningCoffeeImg from '../assets/images/ugc_morning_coffee_1798452899665.jpg';
+import ugcFashionMirrorImg from '../assets/images/ugc_fashion_mirror_1798452900977.jpg';
+import ugcRooftopFriendsImg from '../assets/images/ugc_rooftop_friends_1798452902009.jpg';
+import stackIphone17GrwmImg from '../assets/images/stack_iphone17_grwm_1798453417182.jpg';
+import stackCoffeeTripodImg from '../assets/images/stack_coffee_tripod_1798453419926.jpg';
+import stackLookbookStudioImg from '../assets/images/stack_lookbook_studio_1798453419065.jpg';
+import stackRooftopGimbalImg from '../assets/images/stack_rooftop_gimbal_1798453420311.jpg';
+import stackEditPayoutImg from '../assets/images/stack_edit_payout_1798453420758.jpg';
+
 export const ASSETS = {
-  heroStudio: '/src/assets/images/cre8ta_hero_studio_1798450971688.jpg',
-  tshepiso: '/src/assets/images/creator_tshepiso_1798450973609.jpg',
-  lesley: '/src/assets/images/creator_lesley_1798450972519.jpg',
-  naledi: '/src/assets/images/creator_naledi_1798450974155.jpg',
-  bathuCampaign: '/src/assets/images/brand_bathu_campaign_1798450973442.jpg',
-  illusCreatorMatching: '/src/assets/images/illus_creator_matching_1798451562729.jpg',
-  illusAiStudio: '/src/assets/images/illus_ai_studio_1798451564035.jpg',
-  illusZarPayouts: '/src/assets/images/illus_zar_payouts_1798451564162.jpg',
-  illusWorkflowCollab: '/src/assets/images/illus_workflow_collab_1798451565908.jpg',
-  illusCreatorOverview: '/src/assets/images/illus_creator_overview_1798452128554.jpg',
-  ugcGrwmSkincare: '/src/assets/images/ugc_grwm_skincare_1798452899938.jpg',
-  ugcMorningCoffee: '/src/assets/images/ugc_morning_coffee_1798452899665.jpg',
-  ugcFashionMirror: '/src/assets/images/ugc_fashion_mirror_1798452900977.jpg',
-  ugcRooftopFriends: '/src/assets/images/ugc_rooftop_friends_1798452902009.jpg',
-  stackIphone17Grwm: '/src/assets/images/stack_iphone17_grwm_1798453417182.jpg',
-  stackCoffeeTripod: '/src/assets/images/stack_coffee_tripod_1798453419926.jpg',
-  stackLookbookStudio: '/src/assets/images/stack_lookbook_studio_1798453419065.jpg',
-  stackRooftopGimbal: '/src/assets/images/stack_rooftop_gimbal_1798453420311.jpg',
-  stackEditPayout: '/src/assets/images/stack_edit_payout_1798453420758.jpg',
+  heroStudio: heroStudioImg,
+  tshepiso: tshepisoImg,
+  lesley: lesleyImg,
+  naledi: nalediImg,
+  bathuCampaign: bathuCampaignImg,
+  illusCreatorMatching: illusCreatorMatchingImg,
+  illusAiStudio: illusAiStudioImg,
+  illusZarPayouts: illusZarPayoutsImg,
+  illusWorkflowCollab: illusWorkflowCollabImg,
+  illusCreatorOverview: illusCreatorOverviewImg,
+  ugcGrwmSkincare: ugcGrwmSkincareImg,
+  ugcMorningCoffee: ugcMorningCoffeeImg,
+  ugcFashionMirror: ugcFashionMirrorImg,
+  ugcRooftopFriends: ugcRooftopFriendsImg,
+  stackIphone17Grwm: stackIphone17GrwmImg,
+  stackCoffeeTripod: stackCoffeeTripodImg,
+  stackLookbookStudio: stackLookbookStudioImg,
+  stackRooftopGimbal: stackRooftopGimbalImg,
+  stackEditPayout: stackEditPayoutImg,
 } as const;
 
 export const SEED_CREATORS: User[] = [

@@ -1,5 +1,6 @@
 import { ArrowRight, CheckCircle2, Circle } from 'lucide-react';
 import { useCre8ta } from '../../context/Cre8taContext';
+import { ASSETS } from '../../data/seedData';
 import type { CreatorSection, RoutePage } from '../../types/cre8ta';
 import AIToolsView from '../features/AIToolsView';
 import AnalyticsView from '../features/AnalyticsView';
@@ -69,7 +70,7 @@ export default function CreatorDashboard({
             <div className="grid items-stretch overflow-hidden rounded-2xl border border-neutral-200 bg-white sm:grid-cols-12">
               <div className="h-40 border-b border-neutral-200 bg-[#F7F7F8] sm:col-span-4 sm:h-auto sm:border-r sm:border-b-0">
                 <img
-                  src="/src/assets/images/illus_creator_overview_1798452128554.jpg"
+                  src={ASSETS.illusCreatorOverview}
                   alt="Editorial illustration of a South African creator planning shoots at a sunlit studio desk"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover object-center"

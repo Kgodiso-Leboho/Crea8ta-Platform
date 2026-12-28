@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Copy, RefreshCw, Sparkles } from 'lucide-react';
 import { aiApi } from '../../lib/apiClient';
+import { ASSETS } from '../../data/seedData';
 import type { AIToolType } from '../../types/cre8ta';
 
 interface ToolConfig {
@@ -372,7 +373,7 @@ export default function AIToolsView() {
       <div className="grid items-stretch overflow-hidden rounded-2xl border border-neutral-200 bg-white sm:grid-cols-12">
         <div className="h-44 border-b border-neutral-200 bg-[#F7F7F8] sm:col-span-5 sm:h-auto sm:border-r sm:border-b-0">
           <img
-            src="/src/assets/images/illus_ai_studio_1798451564035.jpg"
+            src={ASSETS.illusAiStudio}
             alt="Editorial illustration of a creator studio desk with camera, microphone, and script notebook"
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover object-center"
