@@ -8,46 +8,26 @@ import type {
   User,
 } from '../types/cre8ta';
 
-import heroStudioImg from '../assets/images/cre8ta_hero_studio_1798450971688.jpg';
-import tshepisoImg from '../assets/images/creator_tshepiso_1798450973609.jpg';
-import lesleyImg from '../assets/images/creator_lesley_1798450972519.jpg';
-import nalediImg from '../assets/images/creator_naledi_1798450974155.jpg';
-import bathuCampaignImg from '../assets/images/brand_bathu_campaign_1798450973442.jpg';
-import illusCreatorMatchingImg from '../assets/images/illus_creator_matching_1798451562729.jpg';
-import illusAiStudioImg from '../assets/images/illus_ai_studio_1798451564035.jpg';
-import illusZarPayoutsImg from '../assets/images/illus_zar_payouts_1798451564162.jpg';
-import illusWorkflowCollabImg from '../assets/images/illus_workflow_collab_1798451565908.jpg';
-import illusCreatorOverviewImg from '../assets/images/illus_creator_overview_1798452128554.jpg';
-import ugcGrwmSkincareImg from '../assets/images/ugc_grwm_skincare_1798452899938.jpg';
-import ugcMorningCoffeeImg from '../assets/images/ugc_morning_coffee_1798452899665.jpg';
-import ugcFashionMirrorImg from '../assets/images/ugc_fashion_mirror_1798452900977.jpg';
-import ugcRooftopFriendsImg from '../assets/images/ugc_rooftop_friends_1798452902009.jpg';
-import stackIphone17GrwmImg from '../assets/images/stack_iphone17_grwm_1798453417182.jpg';
-import stackCoffeeTripodImg from '../assets/images/stack_coffee_tripod_1798453419926.jpg';
-import stackLookbookStudioImg from '../assets/images/stack_lookbook_studio_1798453419065.jpg';
-import stackRooftopGimbalImg from '../assets/images/stack_rooftop_gimbal_1798453420311.jpg';
-import stackEditPayoutImg from '../assets/images/stack_edit_payout_1798453420758.jpg';
-
 export const ASSETS = {
-  heroStudio: heroStudioImg,
-  tshepiso: tshepisoImg,
-  lesley: lesleyImg,
-  naledi: nalediImg,
-  bathuCampaign: bathuCampaignImg,
-  illusCreatorMatching: illusCreatorMatchingImg,
-  illusAiStudio: illusAiStudioImg,
-  illusZarPayouts: illusZarPayoutsImg,
-  illusWorkflowCollab: illusWorkflowCollabImg,
-  illusCreatorOverview: illusCreatorOverviewImg,
-  ugcGrwmSkincare: ugcGrwmSkincareImg,
-  ugcMorningCoffee: ugcMorningCoffeeImg,
-  ugcFashionMirror: ugcFashionMirrorImg,
-  ugcRooftopFriends: ugcRooftopFriendsImg,
-  stackIphone17Grwm: stackIphone17GrwmImg,
-  stackCoffeeTripod: stackCoffeeTripodImg,
-  stackLookbookStudio: stackLookbookStudioImg,
-  stackRooftopGimbal: stackRooftopGimbalImg,
-  stackEditPayout: stackEditPayoutImg,
+  heroStudio: new URL('../assets/images/cre8ta_hero_studio_1798450971688.jpg', import.meta.url).href,
+  tshepiso: new URL('../assets/images/creator_tshepiso_1798450973609.jpg', import.meta.url).href,
+  lesley: new URL('../assets/images/creator_lesley_1798450972519.jpg', import.meta.url).href,
+  naledi: new URL('../assets/images/creator_naledi_1798450974155.jpg', import.meta.url).href,
+  bathuCampaign: new URL('../assets/images/brand_bathu_campaign_1798450973442.jpg', import.meta.url).href,
+  illusCreatorMatching: new URL('../assets/images/illus_creator_matching_1798451562729.jpg', import.meta.url).href,
+  illusAiStudio: new URL('../assets/images/illus_ai_studio_1798451564035.jpg', import.meta.url).href,
+  illusZarPayouts: new URL('../assets/images/illus_zar_payouts_1798451564162.jpg', import.meta.url).href,
+  illusWorkflowCollab: new URL('../assets/images/illus_workflow_collab_1798451565908.jpg', import.meta.url).href,
+  illusCreatorOverview: new URL('../assets/images/illus_creator_overview_1798452128554.jpg', import.meta.url).href,
+  ugcGrwmSkincare: new URL('../assets/images/ugc_grwm_skincare_1798452899938.jpg', import.meta.url).href,
+  ugcMorningCoffee: new URL('../assets/images/ugc_morning_coffee_1798452899665.jpg', import.meta.url).href,
+  ugcFashionMirror: new URL('../assets/images/ugc_fashion_mirror_1798452900977.jpg', import.meta.url).href,
+  ugcRooftopFriends: new URL('../assets/images/ugc_rooftop_friends_1798452902009.jpg', import.meta.url).href,
+  stackIphone17Grwm: new URL('../assets/images/stack_iphone17_grwm_1798453417182.jpg', import.meta.url).href,
+  stackCoffeeTripod: new URL('../assets/images/stack_coffee_tripod_1798453419926.jpg', import.meta.url).href,
+  stackLookbookStudio: new URL('../assets/images/stack_lookbook_studio_1798453419065.jpg', import.meta.url).href,
+  stackRooftopGimbal: new URL('../assets/images/stack_rooftop_gimbal_1798453420311.jpg', import.meta.url).href,
+  stackEditPayout: new URL('../assets/images/stack_edit_payout_1798453420758.jpg', import.meta.url).href,
 } as const;
 
 export const SEED_CREATORS: User[] = [
